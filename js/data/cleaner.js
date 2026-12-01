@@ -1,0 +1,251 @@
+import { haversineKm, haversineMeters } from '../utils/geo.js';
+import { RENDER_LIMITS } from '../config.js';
+
+function clonePoint(pt) {
+  return { ...pt, isDropout: false, stayDurationMs: 0 };
+}
+
+export function filterJumps(points, params) {
+  if (points.length === 0) {
+    return { points: [], jumpsRemoved: 0 };
+  }
+
+  const maxSpeed = params.jumpMaxSpeedKmh;
+  const maxReturnKm = params.jumpReturnMaxDistKm;
+  const maxBurst = Math.max(1, Math.floor(params.jumpMaxBurst));
+
+  const kept = [clonePoint(points[0])];
+  let anchor = kept[0];
+  let jumpsRemoved = 0;
+  let i = 1;
+
+  while (i < points.length) {
+    const curr = points[i];
+
+    if (curr.isImportant) {
+      const cloned = clonePoint(curr);
+      kept.push(cloned);
+      anchor = cloned;
+      i++;
+      continue;
+    }
+
+    const dKm = haversineKm(anchor.lat, anchor.lon, curr.lat, curr.lon);
+    const dtHr = (curr.ts - anchor.ts) / 3600000;
+    const isSuspicious = dtHr > 0 && dtHr < 1.0 && (dKm / dtHr) > maxSpeed;
+
+    if (!isSuspicious) {
+      const cloned = clonePoint(curr);
+      kept.push(cloned);
+      anchor = cloned;
+      i++;
+      continue;
+    }
+
+    // look ahead to verify if position returns near anchor
+    let returnIdx = -1;
+    const limit = Math.min(i + maxBurst, points.length - 1);
+    for (let j = i + 1; j <= limit; j++) {
+      const next = points[j];
+      const retKm = haversineKm(anchor.lat, anchor.lon, next.lat, next.lon);
+      const retDtHr = (next.ts - anchor.ts) / 3600000;
+      const realisticSpeed = retDtHr > 0 && (retKm / retDtHr) <= maxSpeed;
+      if (retKm <= maxReturnKm || realisticSpeed) {
+        returnIdx = j;
+        break;
+      }
+    }
+
+    if (returnIdx !== -1) {
+      for (let k = i; k < returnIdx; k++) {
+        if (points[k].isImportant) {
+          kept.push(clonePoint(points[k]));
+        } else {
+          jumpsRemoved++;
+        }
+      }
+      i = returnIdx;
+    } else {
+      const cloned = clonePoint(curr);
+      kept.push(cloned);
+      anchor = cloned;
+      i++;
+    }
+  }
+
+  return { points: kept, jumpsRemoved };
+}
+
+export function detectPoiVisits(points, poiList, gracePeriodMin) {
+  if (points.length === 0 || poiList.length === 0) return [];
+
+  const graceMs = gracePeriodMin * 60000;
+  const log = [];
+
+  for (let pIdx = 0; pIdx < poiList.length; pIdx++) {
+    const poi = poiList[pIdx];
+    let activeVisit = null;
+
+    for (let i = 0; i < points.length; i++) {
+      const pt = points[i];
+      const distM = haversineMeters(poi.lat, poi.lon, pt.lat, pt.lon);
+
+      if (distM <= poi.radius) {
+        if (!activeVisit) {
+          activeVisit = { entryTs: pt.ts, lastSeenTs: pt.ts };
+        } else if (pt.ts - activeVisit.lastSeenTs > graceMs) {
+          log.push({
+            id: poi.id,
+            name: poi.name,
+            entryTs: activeVisit.entryTs,
+            exitTs: activeVisit.lastSeenTs
+          });
+          activeVisit = { entryTs: pt.ts, lastSeenTs: pt.ts };
+        } else {
+          activeVisit.lastSeenTs = pt.ts;
+        }
+      } else if (activeVisit && pt.ts - activeVisit.lastSeenTs > graceMs) {
+        log.push({
+          id: poi.id,
+          name: poi.name,
+          entryTs: activeVisit.entryTs,
+          exitTs: activeVisit.lastSeenTs
+        });
+        activeVisit = null;
+      }
+    }
+
+    if (activeVisit) {
+      log.push({
+        id: poi.id,
+        name: poi.name,
+        entryTs: activeVisit.entryTs,
+        exitTs: activeVisit.lastSeenTs
+      });
+    }
+  }
+
+  return log;
+}
+
+export function reduceStationaryNoise(points, params) {
+  if (points.length === 0) {
+    return { points: [], noiseRemoved: 0, noiseClusters: 0 };
+  }
+
+  const radiusM = params.noiseRadiusM;
+  const minTimeMs = params.noiseMinTimeMin * 60000;
+  const maxGapMs = RENDER_LIMITS.maxSegmentGapMs;
+
+  const result = [];
+  let noiseRemoved = 0;
+  let noiseClusters = 0;
+  let cluster = [clonePoint(points[0])];
+
+  function flushCluster() {
+    const len = cluster.length;
+    if (len === 0) return;
+
+    const durationMs = cluster[len - 1].ts - cluster[0].ts;
+    if (len > 2 && durationMs >= minTimeMs) {
+      noiseClusters++;
+      result.push(cluster[0]);
+
+      for (let k = 1; k < len - 1; k++) {
+        if (cluster[k].isImportant) {
+          result.push(cluster[k]);
+        } else {
+          noiseRemoved++;
+        }
+      }
+
+      const lastPt = cluster[len - 1];
+      lastPt.stayDurationMs = durationMs;
+      result.push(lastPt);
+    } else {
+      for (let k = 0; k < len; k++) {
+        result.push(cluster[k]);
+      }
+    }
+  }
+
+  for (let i = 1; i < points.length; i++) {
+    const pt = clonePoint(points[i]);
+    const origin = cluster[0];
+    const prev = cluster[cluster.length - 1];
+    const distM = haversineMeters(origin.lat, origin.lon, pt.lat, pt.lon);
+    const gapMs = pt.ts - prev.ts;
+
+    if (distM <= radiusM && gapMs <= maxGapMs) {
+      cluster.push(pt);
+    } else {
+      flushCluster();
+      cluster = [pt];
+    }
+  }
+
+  flushCluster();
+
+  return { points: result, noiseRemoved, noiseClusters };
+}
+
+export function markDropouts(points, params) {
+  if (points.length === 0) {
+    return { points: [], dropouts: 0 };
+  }
+
+  const minTimeMs = params.dropoutMinTimeMin * 60000;
+  const minDistM = params.dropoutMinDistM;
+
+  const result = points.map(pt => ({ ...pt, isDropout: false }));
+  let dropouts = 0;
+
+  for (let i = 1; i < result.length; i++) {
+    const prev = result[i - 1];
+    const curr = result[i];
+    const dtMs = curr.ts - prev.ts;
+    const distM = haversineMeters(prev.lat, prev.lon, curr.lat, curr.lon);
+
+    if (dtMs > minTimeMs && distM > minDistM) {
+      curr.isDropout = true;
+      dropouts++;
+    }
+  }
+
+  return { points: result, dropouts };
+}
+
+export function runCleaningPipeline(rawPoints, params, options, pois) {
+  if (rawPoints.length === 0) {
+    return {
+      postJumpPoints: [],
+      cleanPoints: [],
+      poiLog: [],
+      stats: { jumpsRemoved: 0, noiseRemoved: 0, noiseClusters: 0, dropouts: 0 }
+    };
+  }
+
+  const jumpResult = options.cleanJumps
+    ? filterJumps(rawPoints, params)
+    : { points: rawPoints.map(clonePoint), jumpsRemoved: 0 };
+
+  const poiLog = detectPoiVisits(jumpResult.points, pois, params.poiGracePeriodMin);
+
+  const noiseResult = options.cleanNoise
+    ? reduceStationaryNoise(jumpResult.points, params)
+    : { points: jumpResult.points.map(clonePoint), noiseRemoved: 0, noiseClusters: 0 };
+
+  const dropoutResult = markDropouts(noiseResult.points, params);
+
+  return {
+    postJumpPoints: jumpResult.points,
+    cleanPoints: dropoutResult.points,
+    poiLog,
+    stats: {
+      jumpsRemoved: jumpResult.jumpsRemoved,
+      noiseRemoved: noiseResult.noiseRemoved,
+      noiseClusters: noiseResult.noiseClusters,
+      dropouts: dropoutResult.dropouts
+    }
+  };
+}

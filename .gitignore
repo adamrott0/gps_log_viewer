@@ -1,0 +1,6 @@
+*.csv
+*.gpx
+TODO.md
+.DS_Store
+Thumbs.db
+node_modules/

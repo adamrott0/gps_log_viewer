@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8f9fa">
+  <title>GPS Tracker</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/modal.css">
+</head>
+<body>
+
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <h2>GPS Záznamy</h2>
+      <button id="fullscreenBtn" class="btn btn-sm" type="button">Na celou obrazovku</button>
+    </div>
+
+    <details class="section" open>
+      <summary>Vstup a Export</summary>
+      <input type="file" id="csvFileInput" accept=".csv">
+      <button id="openGpxModalBtn" class="btn mt-8" type="button">Exportovat do GPX</button>
+    </details>
+
+    <details class="section" open>
+      <summary>Časová filtrace</summary>
+      <div class="row mt-4">
+        <div class="date-col">
+          <div class="field-caption">Od:</div>
+          <div class="date-inputs">
+            <input type="date" id="dateFrom">
+            <input type="time" id="timeFrom">
+          </div>
+        </div>
+      </div>
+      <div class="row mt-6">
+        <div class="date-col">
+          <div class="field-caption">Do:</div>
+          <div class="date-inputs">
+            <input type="date" id="dateTo">
+            <input type="time" id="timeTo">
+          </div>
+        </div>
+      </div>
+      <button id="clearDateFilterBtn" class="btn btn-danger-outline mt-10" type="button">Zrušit filtr data</button>
+    </details>
+
+    <details class="section" open>
+      <summary>Vzhled mapy</summary>
+
+      <div class="field-caption">Podkladová mapa:</div>
+      <select id="baseMapSelect"></select>
+
+      <div class="field-caption mt-4">Režim vykreslení:</div>
+      <select id="renderMode">
+        <option value="track">Klasická trasa</option>
+        <option value="heatmap">Heatmapa</option>
+        <option value="fog">Fog of War (Objevování mapy)</option>
+      </select>
+
+      <div id="colorModeRow">
+        <div class="field-caption mt-4">Barvení trasy:</div>
+        <select id="colorMode">
+          <option value="solid">Jednotná barva</option>
+          <option value="time">Časový gradient (modrá ➝ červená)</option>
+          <option value="speed">Rychlostní gradient (0–150 km/h)</option>
+        </select>
+      </div>
+
+      <div class="row mt-6" id="baseColorRow">
+        <label class="row-label" for="baseColor" id="baseColorLabel">Barva čáry:</label>
+        <input type="color" id="baseColor" value="#ff0000">
+      </div>
+
+      <div class="row mt-6" id="weightRow">
+        <label class="row-label" for="lineWeight">Tloušťka (px):</label>
+        <input type="range" id="lineWeight" min="1" max="40" value="4">
+        <span id="lineWeightVal" class="range-val">4</span>
+      </div>
+
+      <div class="row mt-6" id="opacityRow">
+        <label class="row-label" for="lineOpacity" id="lineOpacityLabel">Průhlednost (%):</label>
+        <input type="range" id="lineOpacity" min="5" max="100" value="100">
+        <span id="lineOpacityVal" class="range-val">100</span>
+      </div>
+
+      <label class="checkbox-row mt-8" id="physicalToggleRow">
+        <input type="checkbox" id="physicalWidthToggle">
+        <span>Fyzická šířka při zoomu (m)</span>
+      </label>
+
+      <div class="row mt-4 hidden" id="physicalWidthRow">
+        <label class="row-label indented" for="physicalWidthMeters">Šířka v metrech:</label>
+        <input type="number" id="physicalWidthMeters" class="compact-num" value="10" min="1" max="500">
+      </div>
+
+      <div id="dropoutRow" class="mt-8">
+        <div class="field-caption">Výpadky signálu:</div>
+        <select id="dropoutMode">
+          <option value="split">Skrýt (rozdělit trasu)</option>
+          <option value="dash">Poloprůhledná tečkovaná čára</option>
+          <option value="ignore">Spojit plnou čarou (Ignorovat)</option>
+        </select>
+      </div>
+
+      <label class="checkbox-row mt-6" id="waypointsToggleRow">
+        <input type="checkbox" id="showWaypoints">
+        <span>Zobrazit označená místa (waypointy)</span>
+      </label>
+    </details>
+
+    <details class="section hidden" id="statsSection" open>
+      <summary>Statistiky a Pohyb</summary>
+      <p class="stats-text stats-total">Celková vzdálenost: <strong id="totalDistance">0</strong> km</p>
+
+      <div class="stats-grid">
+        <div class="row"><span class="stats-badge badge-idle">Klid</span> <span id="distIdle">0.0</span> km (<span id="timeIdle">0.0</span> h)</div>
+        <div class="row"><span class="stats-badge badge-walk">Pěšky</span> <span id="distWalk">0.0</span> km (<span id="timeWalk">0.0</span> h)</div>
+        <div class="row"><span class="stats-badge badge-bike">Kolo</span> <span id="distBike">0.0</span> km (<span id="timeBike">0.0</span> h)</div>
+        <div class="row"><span class="stats-badge badge-car">Motor</span> <span id="distCar">0.0</span> km (<span id="timeCar">0.0</span> h)</div>
+      </div>
+
+      <p class="stats-text stats-divider">Body: <strong id="pointCount">0</strong> | Značky: <strong id="waypointCount">0</strong></p>
+      <div id="poiStatsList" class="stats-divider hidden"></div>
+    </details>
+
+    <details class="section" open>
+      <summary>Rychlostní graf a Aktivní dny</summary>
+      <button id="graphToggleBtn" class="btn" type="button">Zobrazit rychlostní graf</button>
+      <div class="row mt-8">
+        <select id="dayListCount" class="compact-select">
+          <option value="10">Top 10 dnů</option>
+          <option value="all">Všechny dny</option>
+        </select>
+        <select id="dayListSort" class="compact-select">
+          <option value="dist">Nejdelší trasa</option>
+          <option value="date">Od nejnovějšího</option>
+        </select>
+      </div>
+      <div id="daysListContainer" class="scroll-list mt-6"><i>Zatím žádná data</i></div>
+    </details>
+
+    <details class="section">
+      <summary>Animace trasy</summary>
+      <div class="row">
+        <label class="row-label" for="animDuration">Délka (vteřiny):</label>
+        <input type="number" id="animDuration" class="compact-num" value="10" min="1" max="600">
+      </div>
+      <label class="checkbox-row mt-6">
+        <input type="checkbox" id="animFadingSnake">
+        <span>Mizející režim (had)</span>
+      </label>
+      <div class="row mt-4 hidden" id="snakeTimeRow">
+        <label class="row-label indented" for="animSnakeHours">Paměť (hodiny):</label>
+        <input type="number" id="animSnakeHours" class="compact-num" value="5" min="1" max="100">
+      </div>
+      <label class="checkbox-row mt-4">
+        <input type="checkbox" id="animFollowCamera" checked>
+        <span>Sledovat kamerou</span>
+      </label>
+      <p class="stats-text mt-6" id="animInfo">Rychlost: 0 bodů/s | 0 s na den</p>
+      <button id="animBtn" class="btn btn-primary mt-8" type="button">Spustit animaci</button>
+    </details>
+
+    <details class="section">
+      <summary>Události</summary>
+      <div id="eventsList" class="scroll-list"><i>Zatím žádná data</i></div>
+    </details>
+
+    <details class="section">
+      <summary>Čištění dat a Parametry</summary>
+      <label class="checkbox-row">
+        <input type="checkbox" id="cleanJumps" checked>
+        <span>Odstranit GPS úlety (skoky)</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="cleanNoise" checked>
+        <span>Redukovat šum na místě</span>
+      </label>
+
+      <div class="param-group-title">GPS úlety</div>
+      <div class="row mt-4">
+        <label class="row-label" for="paramJumpSpeed">Max. rychlost (km/h):</label>
+        <input type="number" id="paramJumpSpeed" class="compact-num" min="20" max="1000" step="10">
+      </div>
+      <div class="row mt-4">
+        <label class="row-label" for="paramJumpReturnDist">Návratová vzdálenost (km):</label>
+        <input type="number" id="paramJumpReturnDist" class="compact-num" min="0.1" max="50" step="0.1">
+      </div>
+      <div class="row mt-4">
+        <label class="row-label" for="paramJumpBurst">Max. bodů ve skoku:</label>
+        <input type="number" id="paramJumpBurst" class="compact-num" min="1" max="20" step="1">
+      </div>
+
+      <div class="param-group-title">Šum na místě</div>
+      <div class="row mt-4">
+        <label class="row-label" for="paramNoiseRadius">Poloměr (m):</label>
+        <input type="number" id="paramNoiseRadius" class="compact-num" min="5" max="500" step="5">
+      </div>
+      <div class="row mt-4">
+        <label class="row-label" for="paramNoiseTime">Min. doba (min):</label>
+        <input type="number" id="paramNoiseTime" class="compact-num" min="0.5" max="60" step="0.5">
+      </div>
+
+      <div class="param-group-title">Výpadky signálu</div>
+      <div class="row mt-4">
+        <label class="row-label" for="paramDropoutTime">Min. doba (min):</label>
+        <input type="number" id="paramDropoutTime" class="compact-num" min="0.5" max="120" step="0.5">
+      </div>
+      <div class="row mt-4">
+        <label class="row-label" for="paramDropoutDist">Min. vzdálenost (m):</label>
+        <input type="number" id="paramDropoutDist" class="compact-num" min="10" max="5000" step="10">
+      </div>
+
+      <div class="param-group-title">Oblíbená místa (POI)</div>
+      <div class="row mt-4">
+        <label class="row-label" for="paramPoiGrace">Tolerance odskoku (min):</label>
+        <input type="number" id="paramPoiGrace" class="compact-num" min="0.5" max="60" step="0.5">
+      </div>
+
+      <button id="resetParamsBtn" class="btn btn-sm mt-10" type="button">Obnovit výchozí parametry</button>
+      <div id="debugInfo" class="debug-info"><i>Čekám na data...</i></div>
+    </details>
+
+    <details class="section">
+      <summary>Oblíbená místa (POI)</summary>
+      <div id="poiList"></div>
+      <form id="poiForm" class="poi-form">
+        <input type="text" id="poiName" placeholder="Název" required>
+        <div class="row">
+          <input type="number" id="poiLat" placeholder="Lat" step="any" required>
+          <input type="number" id="poiLon" placeholder="Lon" step="any" required>
+        </div>
+        <div class="row">
+          <label class="row-label" for="poiRadius">Poloměr (m):</label>
+          <input type="number" id="poiRadius" class="compact-num" value="50" min="5" max="5000" required>
+        </div>
+        <div class="row mt-4">
+          <button id="poiPickBtn" class="btn btn-sm" type="button">Vybrat na mapě</button>
+          <button id="poiSaveBtn" class="btn btn-sm btn-primary" type="submit">Přidat místo</button>
+          <button id="poiCancelEditBtn" class="btn btn-sm hidden" type="button">Zrušit</button>
+        </div>
+      </form>
+    </details>
+  </aside>
+
+  <div id="resizer"></div>
+
+  <main id="mainArea">
+    <div id="mapWrapper">
+      <div id="map"></div>
+      <canvas id="fogCanvas"></canvas>
+      <div id="mapPickerBanner" class="hidden">
+        <span>Klikni do mapy pro výběr polohy POI</span>
+        <button id="cancelPickerBtn" type="button">Zrušit</button>
+      </div>
+    </div>
+
+    <div id="graphContainer">
+      <div class="graph-toolbar">
+        <div class="graph-controls">
+          <label for="graphDaySelect">Vybraný den:</label>
+          <select id="graphDaySelect" style="width: 180px; margin: 0; padding: 4px;"></select>
+          <label class="checkbox-row" style="margin: 0;">
+            <input type="checkbox" id="graphColorToggle">
+            <span>Barevný gradient</span>
+          </label>
+        </div>
+      </div>
+      <div class="graph-canvas-wrap">
+        <canvas id="speedChart"></canvas>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="gpxModal" class="modal-dialog">
+    <h3 class="modal-title">Export do GPX</h3>
+    <div class="modal-body">
+      <label class="checkbox-row" id="gpxUseFilterRow">
+        <input type="checkbox" id="gpxUseFilter" checked>
+        <span id="gpxUseFilterLabel">Použít časový filtr</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="gpxCleanJumps" checked>
+        <span>Odstranit GPS úlety (skoky)</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="gpxCleanNoise" checked>
+        <span>Redukovat šum na místě</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="gpxSplitDropouts" checked>
+        <span>Rozdělit výpadky signálu do segmentů (&lt;trkseg&gt;)</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="gpxIncludeWaypoints" checked>
+        <span>Zahrnout poznámky jako waypointy (&lt;wpt&gt;)</span>
+      </label>
+      <div id="gpxSummary" class="modal-summary"></div>
+    </div>
+    <div class="modal-actions">
+      <button id="gpxCancelBtn" class="btn btn-sm" type="button">Zrušit</button>
+      <button id="gpxConfirmBtn" class="btn btn-sm btn-primary" type="button">Stáhnout GPX</button>
+    </div>
+  </dialog>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
