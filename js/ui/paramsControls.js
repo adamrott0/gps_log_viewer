@@ -1,4 +1,4 @@
-import { DEFAULT_PARAMS, saveParams } from '../config.js';
+import { DEFAULT_PARAMS, saveParams, saveCleaningOptions } from '../config.js';
 
 const PARAM_BINDINGS = [
   { id: 'paramJumpSpeed', key: 'jumpMaxSpeedKmh', min: 1 },
@@ -36,11 +36,13 @@ export function initParamsControls(state, { onCleaningChange }) {
 
   cleanJumpsEl.addEventListener('change', e => {
     state.cleaningOptions.cleanJumps = e.target.checked;
+    saveCleaningOptions(state.cleaningOptions);
     onCleaningChange();
   });
 
   cleanNoiseEl.addEventListener('change', e => {
     state.cleaningOptions.cleanNoise = e.target.checked;
+    saveCleaningOptions(state.cleaningOptions);
     onCleaningChange();
   });
 

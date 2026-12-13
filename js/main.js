@@ -1,5 +1,7 @@
 import { state } from './state.js';
-import { parseCsvFile } from './data/loader.js';
+import { saveUiPrefs } from './config.js';
+import { parseCsvFile, parseCsvText } from './data/loader.js';
+import { saveLastCsv, loadLastCsv, clearLastCsv } from './data/storage.js';
 import { runCleaningPipeline, detectPoiVisits } from './data/cleaner.js';
 import {
   filterByDateRange,
@@ -29,7 +31,8 @@ import { initLayoutControls } from './ui/layoutControls.js';
 import {
   initFilterControls,
   getDateFilterRange,
-  setFilterToDay
+  setFilterToDay,
+  clearDateFilterInputs
 } from './ui/filterControls.js';
 import { initDisplayControls } from './ui/displayControls.js';
 import { initParamsControls, renderDebugInfo } from './ui/paramsControls.js';
@@ -183,6 +186,63 @@ function runPhase3({ shouldFitBounds = false } = {}) {
   );
 }
 
+function loadPointsData(points, fileName, { shouldFitBounds = true } = {}) {
+  ensureAnimationStopped();
+  state.rawPoints = points;
+
+  const savedRow = document.getElementById('savedCsvRow');
+  const savedNameEl = document.getElementById('savedCsvName');
+  savedNameEl.textContent = fileName;
+  savedRow.classList.remove('hidden');
+
+  if (points.length === 0) {
+    state.postJumpPoints = [];
+    state.cleanPoints = [];
+    state.filteredPoints = [];
+    state.poiLog = [];
+    state.phase1Stats = { jumpsRemoved: 0, noiseRemoved: 0, noiseClusters: 0, dropouts: 0 };
+    state.dailySummary = {};
+    clearRouteLayers(map);
+    setFogSegments([]);
+    if (state.display.renderMode === 'fog') syncFogCanvas(map, state.display);
+    document.getElementById('statsSection').classList.add('hidden');
+    document.getElementById('daysListContainer').innerHTML = '<i>Zatím žádná data</i>';
+    document.getElementById('debugInfo').innerHTML = '<i>Čekám na data...</i>';
+    updateAnimStatsUi();
+    return;
+  }
+
+  runPhase1({ shouldFitBounds });
+}
+
+function clearLoadedData() {
+  ensureAnimationStopped();
+  state.rawPoints = [];
+  state.postJumpPoints = [];
+  state.cleanPoints = [];
+  state.filteredPoints = [];
+  state.poiLog = [];
+  state.phase1Stats = { jumpsRemoved: 0, noiseRemoved: 0, noiseClusters: 0, dropouts: 0 };
+  state.dailySummary = {};
+
+  document.getElementById('csvFileInput').value = '';
+  document.getElementById('savedCsvRow').classList.add('hidden');
+  document.getElementById('savedCsvName').textContent = '';
+
+  clearDateFilterInputs();
+  clearRouteLayers(map);
+  setFogSegments([]);
+  if (state.display.renderMode === 'fog') {
+    syncFogCanvas(map, state.display);
+  }
+
+  document.getElementById('statsSection').classList.add('hidden');
+  document.getElementById('daysListContainer').innerHTML = '<i>Zatím žádná data</i>';
+  document.getElementById('debugInfo').innerHTML = '<i>Čekám na data...</i>';
+  updateAnimStatsUi();
+  clearLastCsv().catch(() => {});
+}
+
 function initAnimationControls() {
   const durationInput = document.getElementById('animDuration');
   const snakeCheckbox = document.getElementById('animFadingSnake');
@@ -191,10 +251,32 @@ function initAnimationControls() {
   const followCameraCb = document.getElementById('animFollowCamera');
   const animBtn = document.getElementById('animBtn');
 
-  durationInput.addEventListener('input', updateAnimStatsUi);
+  durationInput.value = state.uiPrefs.animDuration;
+  snakeCheckbox.checked = Boolean(state.uiPrefs.animFadingSnake);
+  snakeTimeRow.classList.toggle('hidden', !snakeCheckbox.checked);
+  snakeHoursInput.value = state.uiPrefs.animSnakeHours;
+  followCameraCb.checked = Boolean(state.uiPrefs.animFollowCamera);
+
+  durationInput.addEventListener('input', () => {
+    state.uiPrefs.animDuration = Math.max(1, parseFloat(durationInput.value) || 10);
+    saveUiPrefs(state.uiPrefs);
+    updateAnimStatsUi();
+  });
 
   snakeCheckbox.addEventListener('change', () => {
     snakeTimeRow.classList.toggle('hidden', !snakeCheckbox.checked);
+    state.uiPrefs.animFadingSnake = snakeCheckbox.checked;
+    saveUiPrefs(state.uiPrefs);
+  });
+
+  snakeHoursInput.addEventListener('input', () => {
+    state.uiPrefs.animSnakeHours = Math.max(1, parseFloat(snakeHoursInput.value) || 5);
+    saveUiPrefs(state.uiPrefs);
+  });
+
+  followCameraCb.addEventListener('change', () => {
+    state.uiPrefs.animFollowCamera = followCameraCb.checked;
+    saveUiPrefs(state.uiPrefs);
   });
 
   animBtn.addEventListener('click', () => {
@@ -232,19 +314,22 @@ function initAnimationControls() {
 
 function initCsvUpload() {
   const input = document.getElementById('csvFileInput');
+  const clearBtn = document.getElementById('clearCsvBtn');
+
   input.addEventListener('change', async e => {
     const file = e.target.files[0];
     if (!file) return;
 
     try {
-      ensureAnimationStopped();
-      const { points } = await parseCsvFile(file);
-      state.rawPoints = points;
-      runPhase1({ shouldFitBounds: true });
+      const { points, text, name } = await parseCsvFile(file);
+      loadPointsData(points, name, { shouldFitBounds: true });
+      saveLastCsv(name, text).catch(() => {});
     } catch (err) {
       alert(`Chyba při čtení CSV: ${err.message || err}`);
     }
   });
+
+  clearBtn.addEventListener('click', clearLoadedData);
 }
 
 function init() {
@@ -301,7 +386,7 @@ function init() {
     onPoisChange: () => runPoiOnlyRefresh()
   });
 
-  initDaysListControls(() => {
+  initDaysListControls(state.uiPrefs, () => {
     renderDaysList(state.dailySummary, handleDaySelect);
   });
 
@@ -315,9 +400,25 @@ function init() {
     getDateFilterRange
   });
 
+  if (state.display.renderMode === 'fog') {
+    setFogVisible(true);
+  }
+
   setTimeout(() => {
     map.invalidateSize();
+    if (state.display.renderMode === 'fog' && !state.isAnimating) {
+      syncFogCanvas(map, state.display);
+    }
   }, 200);
+
+  loadLastCsv().then(saved => {
+    if (saved && saved.text) {
+      const points = parseCsvText(saved.text);
+      if (points.length > 0) {
+        loadPointsData(points, saved.name || 'ulozeny.csv', { shouldFitBounds: true });
+      }
+    }
+  }).catch(() => {});
 }
 
 init();

@@ -23,18 +23,16 @@ export function normalizeRows(rows) {
   return points;
 }
 
-export function parseCsvFile(file) {
-  return new Promise((resolve, reject) => {
-    Papa.parse(file, {
-      header: true,
-      skipEmptyLines: true,
-      complete(results) {
-        const points = normalizeRows(results.data || []);
-        resolve({ points });
-      },
-      error(err) {
-        reject(err);
-      }
-    });
+export function parseCsvText(text) {
+  const results = Papa.parse(text, {
+    header: true,
+    skipEmptyLines: true
   });
+  return normalizeRows(results.data || []);
+}
+
+export async function parseCsvFile(file) {
+  const text = await file.text();
+  const points = parseCsvText(text);
+  return { points, text, name: file.name };
 }

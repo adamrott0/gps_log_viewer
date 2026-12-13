@@ -1,3 +1,4 @@
+import { saveUiPrefs } from '../config.js';
 import { formatDayKey } from '../utils/format.js';
 
 export function renderStatsPanel(movementStats, pointCount, poiStats) {
@@ -93,7 +94,26 @@ export function renderDaysList(dailySummary, onSelectDay) {
   }
 }
 
-export function initDaysListControls(onDaysControlChange) {
-  document.getElementById('dayListCount').addEventListener('change', onDaysControlChange);
-  document.getElementById('dayListSort').addEventListener('change', onDaysControlChange);
+export function initDaysListControls(uiPrefs, onDaysControlChange) {
+  const countSelect = document.getElementById('dayListCount');
+  const sortSelect = document.getElementById('dayListSort');
+
+  if (uiPrefs.dayListCount === '10' || uiPrefs.dayListCount === 'all') {
+    countSelect.value = uiPrefs.dayListCount;
+  }
+  if (uiPrefs.dayListSort === 'dist' || uiPrefs.dayListSort === 'date') {
+    sortSelect.value = uiPrefs.dayListSort;
+  }
+
+  countSelect.addEventListener('change', () => {
+    uiPrefs.dayListCount = countSelect.value;
+    saveUiPrefs(uiPrefs);
+    onDaysControlChange();
+  });
+
+  sortSelect.addEventListener('change', () => {
+    uiPrefs.dayListSort = sortSelect.value;
+    saveUiPrefs(uiPrefs);
+    onDaysControlChange();
+  });
 }

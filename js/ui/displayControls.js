@@ -1,4 +1,4 @@
-import { BASE_MAPS, getActiveDisplay } from '../config.js';
+import { BASE_MAPS, getActiveDisplay, saveDisplay } from '../config.js';
 
 function populateBaseMaps(selectEl, activeKey) {
   selectEl.innerHTML = '';
@@ -81,6 +81,7 @@ export function initDisplayControls(display, { onBaseMapChange, onDisplayChange 
 
   baseMapSelect.addEventListener('change', e => {
     display.baseMap = e.target.value;
+    saveDisplay(display);
     onBaseMapChange(display.baseMap);
   });
 
@@ -90,6 +91,7 @@ export function initDisplayControls(display, { onBaseMapChange, onDisplayChange 
       const mode = e.currentTarget.dataset.mode;
       if (!mode || mode === display.renderMode) return;
       display.renderMode = mode;
+      saveDisplay(display);
       writeDisplayToInputs(display);
       syncDisplayUiState(display);
       onDisplayChange(true);
@@ -98,12 +100,14 @@ export function initDisplayControls(display, { onBaseMapChange, onDisplayChange 
 
   document.getElementById('colorMode').addEventListener('change', e => {
     currentMode().colorMode = e.target.value;
+    saveDisplay(display);
     syncDisplayUiState(display);
     onDisplayChange();
   });
 
   document.getElementById('baseColor').addEventListener('input', e => {
     currentMode().baseColor = e.target.value;
+    saveDisplay(display);
     onDisplayChange();
   });
 
@@ -111,6 +115,7 @@ export function initDisplayControls(display, { onBaseMapChange, onDisplayChange 
     const val = parseInt(e.target.value, 10) || 4;
     currentMode().lineWeight = val;
     document.getElementById('lineWeightVal').textContent = String(val);
+    saveDisplay(display);
     onDisplayChange();
   });
 
@@ -118,22 +123,26 @@ export function initDisplayControls(display, { onBaseMapChange, onDisplayChange 
     const val = parseInt(e.target.value, 10) || 100;
     currentMode().lineOpacity = val;
     document.getElementById('lineOpacityVal').textContent = String(val);
+    saveDisplay(display);
     onDisplayChange();
   });
 
   document.getElementById('physicalWidthToggle').addEventListener('change', e => {
     currentMode().physicalWidth = e.target.checked;
+    saveDisplay(display);
     syncDisplayUiState(display);
     onDisplayChange();
   });
 
   document.getElementById('physicalWidthMeters').addEventListener('input', e => {
     currentMode().physicalWidthMeters = Math.max(1, parseFloat(e.target.value) || 10);
+    saveDisplay(display);
     onDisplayChange();
   });
 
   document.getElementById('dropoutMode').addEventListener('change', e => {
     display.dropoutMode = e.target.value;
+    saveDisplay(display);
     onDisplayChange();
   });
 

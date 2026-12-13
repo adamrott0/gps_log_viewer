@@ -1,5 +1,8 @@
 const PARAMS_STORAGE_KEY = 'gpstracker_params_v1';
 const POIS_STORAGE_KEY = 'gpstracker_pois_v1';
+const CLEANING_STORAGE_KEY = 'gpstracker_cleaning_v1';
+const DISPLAY_STORAGE_KEY = 'gpstracker_display_v1';
+const UI_PREFS_STORAGE_KEY = 'gpstracker_ui_v1';
 
 export const DEFAULT_PARAMS = {
   jumpMaxSpeedKmh: 160,
@@ -10,6 +13,20 @@ export const DEFAULT_PARAMS = {
   dropoutMinTimeMin: 3,
   dropoutMinDistM: 200,
   poiGracePeriodMin: 5
+};
+
+export const DEFAULT_CLEANING_OPTIONS = {
+  cleanJumps: true,
+  cleanNoise: true
+};
+
+export const DEFAULT_UI_PREFS = {
+  dayListCount: '10',
+  dayListSort: 'dist',
+  animDuration: 10,
+  animFadingSnake: false,
+  animSnakeHours: 5,
+  animFollowCamera: true
 };
 
 export const SPEED_LIMITS = {
@@ -134,6 +151,85 @@ export function loadPois() {
 export function savePois(pois) {
   try {
     localStorage.setItem(POIS_STORAGE_KEY, JSON.stringify(pois));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function loadCleaningOptions() {
+  try {
+    const raw = localStorage.getItem(CLEANING_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_CLEANING_OPTIONS };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_CLEANING_OPTIONS };
+    return {
+      cleanJumps: parsed.cleanJumps !== undefined ? Boolean(parsed.cleanJumps) : DEFAULT_CLEANING_OPTIONS.cleanJumps,
+      cleanNoise: parsed.cleanNoise !== undefined ? Boolean(parsed.cleanNoise) : DEFAULT_CLEANING_OPTIONS.cleanNoise
+    };
+  } catch {
+    return { ...DEFAULT_CLEANING_OPTIONS };
+  }
+}
+
+export function saveCleaningOptions(options) {
+  try {
+    localStorage.setItem(CLEANING_STORAGE_KEY, JSON.stringify(options));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function loadDisplay() {
+  const fallback = createDefaultDisplay();
+  try {
+    const raw = localStorage.getItem(DISPLAY_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return fallback;
+
+    const baseMap = BASE_MAPS[parsed.baseMap] ? parsed.baseMap : fallback.baseMap;
+    const validModes = ['track', 'heatmap', 'fog'];
+    const renderMode = validModes.includes(parsed.renderMode) ? parsed.renderMode : fallback.renderMode;
+    const validDropouts = ['split', 'dash', 'ignore'];
+    const dropoutMode = validDropouts.includes(parsed.dropoutMode) ? parsed.dropoutMode : fallback.dropoutMode;
+
+    const modes = {};
+    const parsedModes = parsed.modes && typeof parsed.modes === 'object' ? parsed.modes : {};
+    for (let i = 0; i < validModes.length; i++) {
+      const key = validModes[i];
+      const m = parsedModes[key] && typeof parsedModes[key] === 'object' ? parsedModes[key] : {};
+      modes[key] = { ...fallback.modes[key], ...m };
+    }
+
+    return { baseMap, renderMode, dropoutMode, modes };
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveDisplay(display) {
+  try {
+    localStorage.setItem(DISPLAY_STORAGE_KEY, JSON.stringify(display));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function loadUiPrefs() {
+  try {
+    const raw = localStorage.getItem(UI_PREFS_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_UI_PREFS };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_UI_PREFS };
+    return { ...DEFAULT_UI_PREFS, ...parsed };
+  } catch {
+    return { ...DEFAULT_UI_PREFS };
+  }
+}
+
+export function saveUiPrefs(prefs) {
+  try {
+    localStorage.setItem(UI_PREFS_STORAGE_KEY, JSON.stringify(prefs));
   } catch {
     // ignore storage quota errors
   }

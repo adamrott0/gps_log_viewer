@@ -1,15 +1,17 @@
-import { loadParams, loadPois, createDefaultDisplay } from './config.js';
+import {
+  loadParams,
+  loadPois,
+  loadCleaningOptions,
+  loadDisplay,
+  loadUiPrefs
+} from './config.js';
 
 export const state = {
   params: loadParams(),
   pois: loadPois(),
-
-  cleaningOptions: {
-    cleanJumps: true,
-    cleanNoise: true
-  },
-
-  display: createDefaultDisplay(),
+  cleaningOptions: loadCleaningOptions(),
+  display: loadDisplay(),
+  uiPrefs: loadUiPrefs(),
 
   rawPoints: [],
   postJumpPoints: [],

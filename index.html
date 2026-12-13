@@ -22,6 +22,10 @@
     <details class="section" open>
       <summary>Vstup a Export</summary>
       <input type="file" id="csvFileInput" accept=".csv">
+      <div id="savedCsvRow" class="saved-csv-row hidden mt-6">
+        <span id="savedCsvName" class="saved-csv-name"></span>
+        <button id="clearCsvBtn" class="btn btn-sm btn-danger-outline" type="button">Smazat</button>
+      </div>
       <button id="openGpxModalBtn" class="btn mt-8" type="button">Exportovat do GPX</button>
     </details>
 
