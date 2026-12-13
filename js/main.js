@@ -1,8 +1,17 @@
 import { state } from './state.js';
-import { saveUiPrefs } from './config.js';
+import {
+  saveParams,
+  savePois,
+  saveCleaningOptions,
+  saveDisplay,
+  saveUiPrefs,
+  buildConfigExport,
+  parseConfigImport
+} from './config.js';
 import { parseCsvFile, parseCsvText } from './data/loader.js';
 import { saveLastCsv, loadLastCsv, clearLastCsv } from './data/storage.js';
 import { runCleaningPipeline, detectPoiVisits } from './data/cleaner.js';
+import { downloadJson } from './data/exporter.js';
 import {
   filterByDateRange,
   computeMovementStats,
@@ -41,10 +50,15 @@ import {
   setFilterToDay,
   clearDateFilterInputs
 } from './ui/filterControls.js';
-import { initDisplayControls } from './ui/displayControls.js';
-import { initParamsControls, renderDebugInfo } from './ui/paramsControls.js';
-import { initPoiPanel } from './ui/poiPanel.js';
-import { renderStatsPanel, renderDaysList, initDaysListControls } from './ui/statsPanel.js';
+import { initDisplayControls, syncDisplayControls } from './ui/displayControls.js';
+import { initParamsControls, syncParamsInputs, renderDebugInfo } from './ui/paramsControls.js';
+import { initPoiPanel, syncPoiPanel } from './ui/poiPanel.js';
+import {
+  renderStatsPanel,
+  renderDaysList,
+  initDaysListControls,
+  syncDaysListControls
+} from './ui/statsPanel.js';
 import { initGpxModal } from './ui/gpxModal.js';
 
 let map = null;
@@ -250,6 +264,21 @@ function clearLoadedData() {
   clearLastCsv().catch(() => {});
 }
 
+function syncAnimationControls(uiPrefs) {
+  const durationInput = document.getElementById('animDuration');
+  const snakeCheckbox = document.getElementById('animFadingSnake');
+  const snakeTimeRow = document.getElementById('snakeTimeRow');
+  const snakeHoursInput = document.getElementById('animSnakeHours');
+  const followCameraCb = document.getElementById('animFollowCamera');
+
+  durationInput.value = uiPrefs.animDuration;
+  snakeCheckbox.checked = Boolean(uiPrefs.animFadingSnake);
+  snakeTimeRow.classList.toggle('hidden', !snakeCheckbox.checked);
+  snakeHoursInput.value = uiPrefs.animSnakeHours;
+  followCameraCb.checked = Boolean(uiPrefs.animFollowCamera);
+  updateAnimStatsUi();
+}
+
 function initAnimationControls() {
   const durationInput = document.getElementById('animDuration');
   const snakeCheckbox = document.getElementById('animFadingSnake');
@@ -258,11 +287,7 @@ function initAnimationControls() {
   const followCameraCb = document.getElementById('animFollowCamera');
   const animBtn = document.getElementById('animBtn');
 
-  durationInput.value = state.uiPrefs.animDuration;
-  snakeCheckbox.checked = Boolean(state.uiPrefs.animFadingSnake);
-  snakeTimeRow.classList.toggle('hidden', !snakeCheckbox.checked);
-  snakeHoursInput.value = state.uiPrefs.animSnakeHours;
-  followCameraCb.checked = Boolean(state.uiPrefs.animFollowCamera);
+  syncAnimationControls(state.uiPrefs);
 
   durationInput.addEventListener('input', () => {
     state.uiPrefs.animDuration = Math.max(1, parseFloat(durationInput.value) || 10);
@@ -316,6 +341,67 @@ function initAnimationControls() {
     );
 
     if (!started) updateAnimButtonUi(false);
+  });
+}
+
+function initConfigBackupControls(poiCallbacks) {
+  const exportBtn = document.getElementById('exportConfigBtn');
+  const importBtn = document.getElementById('importConfigBtn');
+  const importInput = document.getElementById('importConfigInput');
+
+  exportBtn.addEventListener('click', () => {
+    downloadJson(buildConfigExport(state), 'adikuv-mega-viewer-config.json');
+  });
+
+  importBtn.addEventListener('click', () => {
+    importInput.click();
+  });
+
+  importInput.addEventListener('change', async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    try {
+      ensureAnimationStopped();
+      const text = await file.text();
+      const imported = parseConfigImport(text, state);
+
+      Object.assign(state.params, imported.params);
+      Object.assign(state.cleaningOptions, imported.cleaningOptions);
+      Object.assign(state.display, imported.display);
+      Object.assign(state.uiPrefs, imported.uiPrefs);
+      state.pois = imported.pois;
+
+      saveParams(state.params);
+      saveCleaningOptions(state.cleaningOptions);
+      saveDisplay(state.display);
+      saveUiPrefs(state.uiPrefs);
+      savePois(state.pois);
+
+      syncParamsInputs(state);
+      syncDisplayControls(state.display);
+      syncPoiPanel(state, poiCallbacks);
+      syncDaysListControls(state.uiPrefs);
+      syncAnimationControls(state.uiPrefs);
+
+      setBaseMap(state.display.baseMap);
+      renderPoiCircles(state.pois, state.uiPrefs.showPoiCircles);
+
+      if (state.rawPoints.length > 0) {
+        runPhase1({ shouldFitBounds: false });
+      } else {
+        setFogVisible(state.display.renderMode === 'fog');
+        if (state.display.renderMode === 'fog') {
+          syncFogCanvas(map, state.display);
+        }
+      }
+
+      alert('Nastavení bylo importováno.');
+    } catch (err) {
+      alert(`Chyba při importu JSON: ${err.message || err}`);
+    } finally {
+      importInput.value = '';
+    }
   });
 }
 
@@ -404,7 +490,7 @@ function init() {
     onCleaningChange: () => runPhase1({ shouldFitBounds: false })
   });
 
-  initPoiPanel(state, {
+  const poiCallbacks = {
     onPoisChange: () => {
       renderPoiCircles(state.pois, state.uiPrefs.showPoiCircles);
       runPoiOnlyRefresh();
@@ -415,13 +501,15 @@ function init() {
     onFocusPoi: poi => {
       focusMapOnPoi(poi);
     }
-  });
+  };
+  initPoiPanel(state, poiCallbacks);
 
   initDaysListControls(state.uiPrefs, () => {
     renderDaysList(state.dailySummary, handleDaySelect);
   });
 
   initAnimationControls();
+  initConfigBackupControls(poiCallbacks);
 
   initGpxModal({
     getRawPoints: () => state.rawPoints,

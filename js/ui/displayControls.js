@@ -68,6 +68,11 @@ export function syncDisplayUiState(display) {
   dropoutRow.classList.toggle('disabled-row', isFog);
 }
 
+export function syncDisplayControls(display) {
+  writeDisplayToInputs(display);
+  syncDisplayUiState(display);
+}
+
 export function initDisplayControls(display, { onBaseMapChange, onDisplayChange }) {
   const baseMapSelect = document.getElementById('baseMapSelect');
   populateBaseMaps(baseMapSelect, display.baseMap);
