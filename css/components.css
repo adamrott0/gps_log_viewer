@@ -353,3 +353,31 @@ select {
   padding-top: 6px;
   border-top: 1px solid #eee;
 }
+
+.mode-toggle {
+  display: flex;
+  gap: 4px;
+  margin: 3px 0 6px 0;
+}
+
+.mode-btn {
+  flex: 1;
+  padding: 6px 4px;
+  font-size: 12px;
+  background: #fff;
+  color: #222;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.mode-btn:hover {
+  background: #f0f0f0;
+}
+
+.mode-btn.active {
+  background: #1e293b;
+  color: #fff;
+  border-color: #1e293b;
+  font-weight: 600;
+}

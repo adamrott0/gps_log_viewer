@@ -1,4 +1,4 @@
-import { RENDER_LIMITS } from '../config.js';
+import { RENDER_LIMITS, getActiveDisplay } from '../config.js';
 import { haversineKm, calcEffectiveLineWeight } from '../utils/geo.js';
 import { getTimeGradientColor, getSpeedColor } from '../utils/colors.js';
 import { formatDayKey } from '../utils/format.js';
@@ -186,26 +186,28 @@ function drawDropoutConnectors(map, connectors, display, lineWeight, opacity) {
 export function renderMapLayers(map, analysis, display, dailySummary) {
   clearRouteLayers(map);
 
-  const isFog = display.renderMode === 'fog';
+  const d = display.modes ? getActiveDisplay(display) : display;
+  const isFog = d.renderMode === 'fog';
   if (isFog) return;
 
-  const isHeatmap = display.renderMode === 'heatmap';
-  const lineWeight = calcEffectiveLineWeight(display, map);
-  const opacity = display.lineOpacity / 100;
+  const isHeatmap = d.renderMode === 'heatmap';
+  const lineWeight = calcEffectiveLineWeight(d, map);
+  const opacity = d.lineOpacity / 100;
   const bindPopups = !isHeatmap;
 
-  if (display.colorMode === 'solid') {
-    drawSolidPolylines(map, analysis.dailySegments, display, dailySummary, lineWeight, opacity, bindPopups);
+  if (d.colorMode === 'solid') {
+    drawSolidPolylines(map, analysis.dailySegments, d, dailySummary, lineWeight, opacity, bindPopups);
   } else {
-    drawGradientPolylines(map, analysis.dailySegments, display, dailySummary, lineWeight, opacity, bindPopups);
+    drawGradientPolylines(map, analysis.dailySegments, d, dailySummary, lineWeight, opacity, bindPopups);
   }
 
-  drawDropoutConnectors(map, analysis.dropoutConnectors, display, lineWeight, opacity);
+  drawDropoutConnectors(map, analysis.dropoutConnectors, d, lineWeight, opacity);
 }
 
 export function updateRoutePhysicalWeights(map, display) {
-  if (!display.physicalWidth || display.renderMode === 'fog') return;
-  const newWeight = calcEffectiveLineWeight(display, map);
+  const d = display.modes ? getActiveDisplay(display) : display;
+  if (!d.physicalWidth || d.renderMode === 'fog') return;
+  const newWeight = calcEffectiveLineWeight(d, map);
   for (let i = 0; i < routeLayers.length; i++) {
     const layer = routeLayers[i];
     if (layer.setStyle && !layer.options.dashArray) {

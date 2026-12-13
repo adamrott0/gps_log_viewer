@@ -1,3 +1,4 @@
+import { getActiveDisplay } from '../config.js';
 import { calcEffectiveLineWeight } from '../utils/geo.js';
 import { getTimeGradientColor } from '../utils/colors.js';
 import { renderFogSegments } from './fogOfWar.js';
@@ -111,8 +112,9 @@ export function startAnimation(map, state, options, onBeforeStart, onFinish) {
   pointsPerFrame = animPoints.length / (durationSec * FPS);
   animIndex = 0;
 
-  if (state.display.renderMode === 'fog') {
-    renderFogSegments(map, [], state.display);
+  const d = getActiveDisplay(state.display);
+  if (d.renderMode === 'fog') {
+    renderFogSegments(map, [], d);
   }
 
   animTimer = setInterval(() => stepAnimation(map, state, options), 1000 / FPS);
@@ -129,8 +131,9 @@ function stepAnimation(map, state, options) {
   }
 
   const headPt = animPoints[nextIdx - 1];
-  const isFog = state.display.renderMode === 'fog';
-  const weight = calcEffectiveLineWeight(state.display, map);
+  const d = getActiveDisplay(state.display);
+  const isFog = d.renderMode === 'fog';
+  const weight = calcEffectiveLineWeight(d, map);
 
   // pan before rendering fog so canvas aligns with map tiles
   if (options.followCamera && headPt) {
@@ -142,7 +145,7 @@ function stepAnimation(map, state, options) {
       ? findSnakeTailIndex(animPoints, nextIdx - 1, options.snakeHours)
       : 0;
     const segments = buildFogAnimSegments(animPoints, startIdx, nextIdx);
-    renderFogSegments(map, segments, state.display);
+    renderFogSegments(map, segments, d);
   } else if (options.fadingSnake) {
     const tailIdx = findSnakeTailIndex(animPoints, nextIdx - 1, options.snakeHours);
     drawRainbowRange(
@@ -152,7 +155,7 @@ function stepAnimation(map, state, options) {
       nextIdx,
       animPoints.length,
       weight,
-      state.display.dropoutMode,
+      d.dropoutMode,
       true
     );
   } else {
@@ -163,7 +166,7 @@ function stepAnimation(map, state, options) {
       nextIdx,
       animPoints.length,
       weight,
-      state.display.dropoutMode,
+      d.dropoutMode,
       false
     );
   }
@@ -192,8 +195,9 @@ export function stopAnimation(map, state, invokeFinish = true) {
 }
 
 export function updateAnimPhysicalWeights(map, display) {
-  if (!display.physicalWidth || display.renderMode === 'fog') return;
-  const newWeight = calcEffectiveLineWeight(display, map);
+  const d = display.modes ? getActiveDisplay(display) : display;
+  if (!d.physicalWidth || d.renderMode === 'fog') return;
+  const newWeight = calcEffectiveLineWeight(d, map);
   for (let i = 0; i < animLayers.length; i++) {
     const layer = animLayers[i];
     if (layer.setStyle && !layer.options.dashArray) {

@@ -1,4 +1,4 @@
-import { loadParams, loadPois } from './config.js';
+import { loadParams, loadPois, createDefaultDisplay } from './config.js';
 
 export const state = {
   params: loadParams(),
@@ -9,19 +9,7 @@ export const state = {
     cleanNoise: true
   },
 
-  display: {
-    baseMap: 'osm',
-    renderMode: 'track',
-    colorMode: 'solid',
-    baseColor: '#ff0000',
-    trackColor: '#ff0000',
-    fogColor: '#000000',
-    lineWeight: 4,
-    lineOpacity: 100,
-    physicalWidth: false,
-    physicalWidthMeters: 10,
-    dropoutMode: 'split'
-  },
+  display: createDefaultDisplay(),
 
   rawPoints: [],
   postJumpPoints: [],

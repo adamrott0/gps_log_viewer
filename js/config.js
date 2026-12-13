@@ -23,11 +23,62 @@ export const RENDER_LIMITS = {
   maxSegmentGapMs: 3600000
 };
 
-export const RENDER_PRESETS = {
-  track: { weight: 4, opacity: 100 },
-  heatmap: { weight: 12, opacity: 15 },
-  fog: { weight: 16, opacity: 90, baseColor: '#000000' }
+export const DEFAULT_DISPLAY = {
+  baseMap: 'osm',
+  renderMode: 'track',
+  dropoutMode: 'split',
+  modes: {
+    track: {
+      colorMode: 'solid',
+      baseColor: '#ff0000',
+      lineWeight: 4,
+      lineOpacity: 100,
+      physicalWidth: false,
+      physicalWidthMeters: 10
+    },
+    heatmap: {
+      colorMode: 'solid',
+      baseColor: '#ff0000',
+      lineWeight: 12,
+      lineOpacity: 15,
+      physicalWidth: false,
+      physicalWidthMeters: 25
+    },
+    fog: {
+      colorMode: 'solid',
+      baseColor: '#000000',
+      lineWeight: 16,
+      lineOpacity: 75,
+      physicalWidth: true,
+      physicalWidthMeters: 200
+    }
+  }
 };
+
+export function createDefaultDisplay() {
+  return {
+    baseMap: DEFAULT_DISPLAY.baseMap,
+    renderMode: DEFAULT_DISPLAY.renderMode,
+    dropoutMode: DEFAULT_DISPLAY.dropoutMode,
+    modes: {
+      track: { ...DEFAULT_DISPLAY.modes.track },
+      heatmap: { ...DEFAULT_DISPLAY.modes.heatmap },
+      fog: { ...DEFAULT_DISPLAY.modes.fog }
+    }
+  };
+}
+
+export function getActiveDisplay(display) {
+  const modeKey = display.modes && display.modes[display.renderMode]
+    ? display.renderMode
+    : 'track';
+  return {
+    baseMap: display.baseMap,
+    renderMode: modeKey,
+    dropoutMode: display.dropoutMode,
+    ...display.modes[modeKey]
+  };
+}
 
 export const BASE_MAPS = {
   osm: {
