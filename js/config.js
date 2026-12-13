@@ -27,7 +27,8 @@ export const DEFAULT_UI_PREFS = {
   animDuration: 10,
   animFadingSnake: false,
   animSnakeHours: 5,
-  animFollowCamera: true
+  animFollowCamera: true,
+  showPoiCircles: false
 };
 
 export const SPEED_LIMITS = {

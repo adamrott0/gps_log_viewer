@@ -13,7 +13,9 @@ import {
   initMap,
   setBaseMap,
   fitMapToPoints,
-  fitMapToDayBounds
+  fitMapToDayBounds,
+  renderPoiCircles,
+  focusMapOnPoi
 } from './map/mapManager.js';
 import {
   analyzePointsForRender,
@@ -336,6 +338,7 @@ function init() {
   registerServiceWorker();
 
   map = initMap('map', state.display.baseMap);
+  renderPoiCircles(state.pois, state.uiPrefs.showPoiCircles);
 
   map.on('move', () => {
     if (state.display.renderMode === 'fog' && !state.isAnimating) {
@@ -383,7 +386,16 @@ function init() {
   });
 
   initPoiPanel(state, {
-    onPoisChange: () => runPoiOnlyRefresh()
+    onPoisChange: () => {
+      renderPoiCircles(state.pois, state.uiPrefs.showPoiCircles);
+      runPoiOnlyRefresh();
+    },
+    onToggleCircles: visible => {
+      renderPoiCircles(state.pois, visible);
+    },
+    onFocusPoi: poi => {
+      focusMapOnPoi(poi);
+    }
   });
 
   initDaysListControls(state.uiPrefs, () => {
