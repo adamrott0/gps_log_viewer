@@ -28,8 +28,6 @@ export function syncDisplayUiState(display) {
   const physicalWidthRow = document.getElementById('physicalWidthRow');
   const dropoutRow = document.getElementById('dropoutRow');
   const dropoutSelect = document.getElementById('dropoutMode');
-  const waypointsRow = document.getElementById('waypointsToggleRow');
-  const waypointsInput = document.getElementById('showWaypoints');
 
   colorModeRow.classList.toggle('hidden', isFog);
 
@@ -44,11 +42,9 @@ export function syncDisplayUiState(display) {
 
   opacityLabel.textContent = isFog ? 'Průhlednost mlhy (%):' : 'Průhlednost (%):';
 
-  // fog mode ignores dropouts and waypoints
+  // fog mode ignores dropouts
   dropoutSelect.disabled = isFog;
   dropoutRow.classList.toggle('disabled-row', isFog);
-  waypointsInput.disabled = isFog;
-  waypointsRow.classList.toggle('disabled-row', isFog);
 }
 
 function applyRenderPreset(display, newMode) {
@@ -135,11 +131,6 @@ export function initDisplayControls(display, { onBaseMapChange, onDisplayChange 
 
   document.getElementById('dropoutMode').addEventListener('change', e => {
     display.dropoutMode = e.target.value;
-    onDisplayChange();
-  });
-
-  document.getElementById('showWaypoints').addEventListener('change', e => {
-    display.showWaypoints = e.target.checked;
     onDisplayChange();
   });
 

@@ -1,4 +1,3 @@
-import { escapeXml } from '../utils/format.js';
 import { filterJumps, reduceStationaryNoise, markDropouts } from './cleaner.js';
 import { filterByDateRange } from './filter.js';
 
@@ -21,10 +20,6 @@ export function prepareExportData(rawPoints, params, gpxOptions, dateRange) {
     pts = filterByDateRange(pts, dateRange.fromTs, dateRange.toTs);
   }
 
-  const waypoints = gpxOptions.includeWaypoints
-    ? pts.filter(pt => pt.note !== '')
-    : [];
-
   const segments = [];
   let current = [];
 
@@ -42,26 +37,16 @@ export function prepareExportData(rawPoints, params, gpxOptions, dateRange) {
 
   return {
     segments,
-    waypoints,
     pointCount: pts.length,
-    segmentCount: segments.length,
-    waypointCount: waypoints.length
+    segmentCount: segments.length
   };
 }
 
 export function buildGpxXml(prepared) {
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<gpx version="1.1" creator="GPS Tracker" xmlns="http://www.topografix.com/GPX/1/1">'
+    '<gpx version="1.1" creator="Adikuv Mega Viewer" xmlns="http://www.topografix.com/GPX/1/1">'
   ];
-
-  for (let i = 0; i < prepared.waypoints.length; i++) {
-    const wp = prepared.waypoints[i];
-    lines.push(`  <wpt lat="${wp.lat}" lon="${wp.lon}">`);
-    lines.push(`    <name>${escapeXml(wp.note)}</name>`);
-    lines.push(`    <time>${new Date(wp.ts).toISOString()}</time>`);
-    lines.push('  </wpt>');
-  }
 
   lines.push('  <trk>');
   lines.push('    <name>Exportovaná trasa</name>');

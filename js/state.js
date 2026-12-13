@@ -20,8 +20,7 @@ export const state = {
     lineOpacity: 100,
     physicalWidth: false,
     physicalWidthMeters: 10,
-    dropoutMode: 'split',
-    showWaypoints: false
+    dropoutMode: 'split'
   },
 
   rawPoints: [],
@@ -36,15 +35,7 @@ export const state = {
     dropouts: 0
   },
 
-  allDayKeys: [],
   dailySummary: {},
-  graphDataMap: {},
-  currentSegments: [],
-  currentEventsData: {},
-  currentWaypoints: [],
-
-  eventColors: {},
-  checkedEvents: new Set(),
 
   isAnimating: false,
   isPickingPoi: false

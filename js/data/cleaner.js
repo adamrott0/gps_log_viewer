@@ -22,14 +22,6 @@ export function filterJumps(points, params) {
   while (i < points.length) {
     const curr = points[i];
 
-    if (curr.isImportant) {
-      const cloned = clonePoint(curr);
-      kept.push(cloned);
-      anchor = cloned;
-      i++;
-      continue;
-    }
-
     const dKm = haversineKm(anchor.lat, anchor.lon, curr.lat, curr.lon);
     const dtHr = (curr.ts - anchor.ts) / 3600000;
     const isSuspicious = dtHr > 0 && dtHr < 1.0 && (dKm / dtHr) > maxSpeed;
@@ -57,13 +49,7 @@ export function filterJumps(points, params) {
     }
 
     if (returnIdx !== -1) {
-      for (let k = i; k < returnIdx; k++) {
-        if (points[k].isImportant) {
-          kept.push(clonePoint(points[k]));
-        } else {
-          jumpsRemoved++;
-        }
-      }
+      jumpsRemoved += returnIdx - i;
       i = returnIdx;
     } else {
       const cloned = clonePoint(curr);
@@ -150,14 +136,7 @@ export function reduceStationaryNoise(points, params) {
     if (len > 2 && durationMs >= minTimeMs) {
       noiseClusters++;
       result.push(cluster[0]);
-
-      for (let k = 1; k < len - 1; k++) {
-        if (cluster[k].isImportant) {
-          result.push(cluster[k]);
-        } else {
-          noiseRemoved++;
-        }
-      }
+      noiseRemoved += len - 2;
 
       const lastPt = cluster[len - 1];
       lastPt.stayDurationMs = durationMs;

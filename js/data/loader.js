@@ -9,17 +9,11 @@ export function normalizeRows(rows) {
     const lon = parseFloat(row.longitude);
     if (Number.isNaN(ts) || Number.isNaN(lat) || Number.isNaN(lon)) continue;
 
-    const eventId = row.event_id ? String(row.event_id).trim() : '';
-    const note = row.note ? String(row.note).trim() : '';
-
     points.push({
       ts,
       lat,
       lon,
       dayKey: toLocalDayKey(ts),
-      eventId,
-      note,
-      isImportant: Boolean(eventId || note),
       isDropout: false,
       stayDurationMs: 0
     });
@@ -29,19 +23,6 @@ export function normalizeRows(rows) {
   return points;
 }
 
-export function extractDayKeys(points) {
-  const seen = new Set();
-  const keys = [];
-  for (let i = 0; i < points.length; i++) {
-    const key = points[i].dayKey;
-    if (!seen.has(key)) {
-      seen.add(key);
-      keys.push(key);
-    }
-  }
-  return keys;
-}
-
 export function parseCsvFile(file) {
   return new Promise((resolve, reject) => {
     Papa.parse(file, {
@@ -49,8 +30,7 @@ export function parseCsvFile(file) {
       skipEmptyLines: true,
       complete(results) {
         const points = normalizeRows(results.data || []);
-        const dayKeys = extractDayKeys(points);
-        resolve({ points, dayKeys });
+        resolve({ points });
       },
       error(err) {
         reject(err);

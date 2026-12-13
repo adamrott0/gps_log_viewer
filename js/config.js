@@ -37,18 +37,6 @@ export const BASE_MAPS = {
     maxZoom: 19,
     attribution: '© OpenStreetMap contributors'
   },
-  light: {
-    name: 'Světlá (Carto Positron)',
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    maxZoom: 19,
-    attribution: '© OpenStreetMap contributors © CARTO'
-  },
-  dark: {
-    name: 'Tmavá (Carto Dark Matter)',
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    maxZoom: 19,
-    attribution: '© OpenStreetMap contributors © CARTO'
-  },
   topo: {
     name: 'Turistická (OpenTopoMap)',
     url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',

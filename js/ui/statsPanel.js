@@ -1,6 +1,6 @@
 import { formatDayKey } from '../utils/format.js';
 
-export function renderStatsPanel(movementStats, pointCount, waypointCount, poiStats) {
+export function renderStatsPanel(movementStats, pointCount, poiStats) {
   document.getElementById('statsSection').classList.remove('hidden');
 
   document.getElementById('totalDistance').textContent = movementStats.totalDist.toFixed(2);
@@ -14,7 +14,6 @@ export function renderStatsPanel(movementStats, pointCount, waypointCount, poiSt
   document.getElementById('timeCar').textContent = movementStats.timeCar.toFixed(1);
 
   document.getElementById('pointCount').textContent = String(pointCount);
-  document.getElementById('waypointCount').textContent = String(waypointCount);
 
   const poiListEl = document.getElementById('poiStatsList');
   poiListEl.innerHTML = '';

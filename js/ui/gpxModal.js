@@ -18,7 +18,6 @@ export function initGpxModal({
   const cleanJumpsCb = document.getElementById('gpxCleanJumps');
   const cleanNoiseCb = document.getElementById('gpxCleanNoise');
   const splitDropoutsCb = document.getElementById('gpxSplitDropouts');
-  const includeWaypointsCb = document.getElementById('gpxIncludeWaypoints');
   const summaryEl = document.getElementById('gpxSummary');
 
   let lastPrepared = null;
@@ -28,8 +27,7 @@ export function initGpxModal({
       useFilter: useFilterCb.checked && !useFilterCb.disabled,
       cleanJumps: cleanJumpsCb.checked,
       cleanNoise: cleanNoiseCb.checked,
-      splitDropouts: splitDropoutsCb.checked,
-      includeWaypoints: includeWaypointsCb.checked
+      splitDropouts: splitDropoutsCb.checked
     };
   }
 
@@ -39,8 +37,7 @@ export function initGpxModal({
     lastPrepared = prepareExportData(rawPoints, getParams(), readOptions(), dateRange);
     summaryEl.textContent =
       `Body: ${lastPrepared.pointCount} | ` +
-      `Segmenty: ${lastPrepared.segmentCount} | ` +
-      `Waypointy: ${lastPrepared.waypointCount}`;
+      `Segmenty: ${lastPrepared.segmentCount}`;
     confirmBtn.disabled = lastPrepared.pointCount === 0;
   }
 
@@ -65,7 +62,6 @@ export function initGpxModal({
     cleanJumpsCb.checked = cleaning.cleanJumps;
     cleanNoiseCb.checked = cleaning.cleanNoise;
     splitDropoutsCb.checked = dropoutMode !== 'ignore';
-    includeWaypointsCb.checked = true;
 
     updateSummary();
     modal.showModal();
@@ -75,8 +71,7 @@ export function initGpxModal({
     useFilterCb,
     cleanJumpsCb,
     cleanNoiseCb,
-    splitDropoutsCb,
-    includeWaypointsCb
+    splitDropoutsCb
   ];
   for (let i = 0; i < checkboxes.length; i++) {
     checkboxes[i].addEventListener('change', updateSummary);

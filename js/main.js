@@ -17,7 +17,6 @@ import {
   analyzePointsForRender,
   renderMapLayers,
   clearRouteLayers,
-  setEventLayerVisible,
   updateRoutePhysicalWeights
 } from './map/routeRenderer.js';
 import { setFogVisible, setFogSegments, syncFogCanvas } from './map/fogOfWar.js';
@@ -36,15 +35,6 @@ import { initDisplayControls } from './ui/displayControls.js';
 import { initParamsControls, renderDebugInfo } from './ui/paramsControls.js';
 import { initPoiPanel } from './ui/poiPanel.js';
 import { renderStatsPanel, renderDaysList, initDaysListControls } from './ui/statsPanel.js';
-import { renderEventsList } from './ui/eventsPanel.js';
-import {
-  initSpeedChartControls,
-  populateGraphDayDropdown,
-  drawSpeedChart,
-  destroyChart,
-  isGraphOpen,
-  getSelectedGraphDay
-} from './ui/speedChart.js';
 import { initGpxModal } from './ui/gpxModal.js';
 
 let map = null;
@@ -131,7 +121,6 @@ function runPoiOnlyRefresh() {
   renderStatsPanel(
     movementStats,
     state.filteredPoints.length,
-    state.currentWaypoints.length,
     poiStats
   );
 }
@@ -156,30 +145,17 @@ function runPhase3({ shouldFitBounds = false } = {}) {
     clearRouteLayers(map);
     setFogSegments([]);
     if (isFog) syncFogCanvas(map, state.display);
-    state.graphDataMap = {};
-    state.currentEventsData = {};
-    state.currentWaypoints = [];
-    renderEventsList({}, state.checkedEvents, isFog, {
-      onToggleEvent: () => {},
-      onToggleAll: () => {}
-    });
     const { fromTs, toTs } = getDateFilterRange();
     const movementStats = computeMovementStats([]);
     const poiStats = computePoiStats(state.poiLog, state.pois, fromTs, toTs);
-    renderStatsPanel(movementStats, 0, 0, poiStats);
-    destroyChart(map);
+    renderStatsPanel(movementStats, 0, poiStats);
     return;
   }
 
   const analysis = analyzePointsForRender(
     state.filteredPoints,
-    state.eventColors,
     state.display.dropoutMode
   );
-
-  state.graphDataMap = analysis.graphDataMap;
-  state.currentEventsData = analysis.eventsData;
-  state.currentWaypoints = analysis.waypoints;
 
   if (shouldFitBounds) {
     fitMapToPoints(state.filteredPoints);
@@ -189,8 +165,7 @@ function runPhase3({ shouldFitBounds = false } = {}) {
     map,
     analysis,
     state.display,
-    state.dailySummary,
-    state.checkedEvents
+    state.dailySummary
   );
 
   setFogSegments(analysis.fogSegments);
@@ -204,31 +179,8 @@ function runPhase3({ shouldFitBounds = false } = {}) {
   renderStatsPanel(
     movementStats,
     state.filteredPoints.length,
-    analysis.waypoints.length,
     poiStats
   );
-
-  renderEventsList(analysis.eventsData, state.checkedEvents, isFog, {
-    onToggleEvent(name, checked) {
-      if (checked) state.checkedEvents.add(name);
-      else state.checkedEvents.delete(name);
-      setEventLayerVisible(map, name, checked);
-    },
-    onToggleAll(names, checked) {
-      for (let i = 0; i < names.length; i++) {
-        if (checked) state.checkedEvents.add(names[i]);
-        else state.checkedEvents.delete(names[i]);
-        setEventLayerVisible(map, names[i], checked);
-      }
-    }
-  });
-
-  const selectedDay = getSelectedGraphDay();
-  if (isGraphOpen() && selectedDay) {
-    drawSpeedChart(selectedDay, state.graphDataMap, map);
-  } else if (!selectedDay) {
-    destroyChart(map);
-  }
 }
 
 function initAnimationControls() {
@@ -286,11 +238,8 @@ function initCsvUpload() {
 
     try {
       ensureAnimationStopped();
-      const { points, dayKeys } = await parseCsvFile(file);
+      const { points } = await parseCsvFile(file);
       state.rawPoints = points;
-      state.allDayKeys = dayKeys;
-      state.checkedEvents.clear();
-      populateGraphDayDropdown(dayKeys);
       runPhase1({ shouldFitBounds: true });
     } catch (err) {
       alert(`Chyba při čtení CSV: ${err.message || err}`);
@@ -354,31 +303,6 @@ function init() {
 
   initDaysListControls(() => {
     renderDaysList(state.dailySummary, handleDaySelect);
-  });
-
-  initSpeedChartControls(map, {
-    onGraphDayChange(dayKey) {
-      if (!dayKey) {
-        destroyChart(map);
-        return;
-      }
-      handleDaySelect(dayKey);
-    },
-    onGraphRedraw() {
-      const dayKey = getSelectedGraphDay();
-      if (isGraphOpen() && dayKey) {
-        drawSpeedChart(dayKey, state.graphDataMap, map);
-      }
-    },
-    onGraphToggle(isOpen) {
-      if (state.display.renderMode === 'fog' && !state.isAnimating) {
-        syncFogCanvas(map, state.display);
-      }
-      if (isOpen) {
-        const dayKey = getSelectedGraphDay();
-        if (dayKey) drawSpeedChart(dayKey, state.graphDataMap, map);
-      }
-    }
   });
 
   initAnimationControls();

@@ -1,38 +1,27 @@
 import { RENDER_LIMITS } from '../config.js';
 import { haversineKm, calcEffectiveLineWeight } from '../utils/geo.js';
-import { getTimeGradientColor, getSpeedColor, getOrCreateEventColor } from '../utils/colors.js';
-import { formatDayKey, formatDateTimeFull, escapeHtml } from '../utils/format.js';
+import { getTimeGradientColor, getSpeedColor } from '../utils/colors.js';
+import { formatDayKey } from '../utils/format.js';
 
 let routeLayers = [];
-let eventLayers = {};
 
 export function clearRouteLayers(map) {
   for (let i = 0; i < routeLayers.length; i++) {
     map.removeLayer(routeLayers[i]);
   }
   routeLayers = [];
-
-  const evValues = Object.values(eventLayers);
-  for (let i = 0; i < evValues.length; i++) {
-    map.removeLayer(evValues[i]);
-  }
-  eventLayers = {};
 }
 
-export function analyzePointsForRender(points, eventColorsMap, dropoutMode) {
+export function analyzePointsForRender(points, dropoutMode) {
   const dailySegments = [];
   const fogSegments = [];
   const dropoutConnectors = [];
-  const graphDataMap = {};
-  const eventsData = {};
-  const waypoints = [];
 
   let currentDay = '';
   let currentPts = [];
   let currentTimes = [];
   let currentFogPts = [];
   let prevPt = null;
-  let activeEvent = null;
 
   for (let i = 0; i < points.length; i++) {
     const pt = points[i];
@@ -78,52 +67,6 @@ export function analyzePointsForRender(points, eventColorsMap, dropoutMode) {
       currentTimes.push(pt.ts);
     }
 
-    // speed chart series
-    if (!graphDataMap[pt.dayKey]) {
-      graphDataMap[pt.dayKey] = { speeds: [], latlngs: [] };
-    }
-    const gd = graphDataMap[pt.dayKey];
-    let currentSpeed = 0;
-
-    if (prevPt) {
-      const dtMs = pt.ts - prevPt.ts;
-      if (pt.isDropout && dropoutMode !== 'ignore') {
-        gd.speeds.push({ x: prevPt.ts + 1000, y: 0 });
-        gd.latlngs.push([prevPt.lat, prevPt.lon]);
-        gd.speeds.push({ x: pt.ts - 1000, y: 0 });
-        gd.latlngs.push([prevPt.lat, prevPt.lon]);
-      } else if (dtMs > 0 && dtMs < RENDER_LIMITS.maxSegmentGapMs && pt.stayDurationMs === 0) {
-        const dKm = haversineKm(prevPt.lat, prevPt.lon, pt.lat, pt.lon);
-        currentSpeed = Math.min(dKm / (dtMs / 3600000), RENDER_LIMITS.maxSpeedScaleKmh);
-      }
-    }
-    gd.speeds.push({ x: pt.ts, y: currentSpeed });
-    gd.latlngs.push(latlng);
-
-    // events and waypoints
-    if (pt.eventId.endsWith('_START')) {
-      activeEvent = pt.eventId.slice(0, -6);
-      const color = getOrCreateEventColor(eventColorsMap, activeEvent);
-      eventsData[activeEvent] = { points: [latlng], color, startTime: pt.ts, endTime: pt.ts };
-    } else if (pt.eventId.endsWith('_END')) {
-      if (activeEvent && eventsData[activeEvent]) {
-        eventsData[activeEvent].endTime = pt.ts;
-        eventsData[activeEvent].points.push(latlng);
-      }
-      activeEvent = null;
-    } else if (activeEvent) {
-      if (!eventsData[activeEvent]) {
-        const color = getOrCreateEventColor(eventColorsMap, activeEvent);
-        eventsData[activeEvent] = { points: [], color, startTime: pt.ts, endTime: pt.ts };
-      }
-      eventsData[activeEvent].points.push(latlng);
-      eventsData[activeEvent].endTime = pt.ts;
-    }
-
-    if (pt.note) {
-      waypoints.push({ latlng, note: pt.note, time: pt.ts, event: activeEvent });
-    }
-
     prevPt = pt;
   }
 
@@ -134,7 +77,7 @@ export function analyzePointsForRender(points, eventColorsMap, dropoutMode) {
     fogSegments.push(currentFogPts);
   }
 
-  return { dailySegments, fogSegments, dropoutConnectors, graphDataMap, eventsData, waypoints };
+  return { dailySegments, fogSegments, dropoutConnectors };
 }
 
 function buildDayPopupHtml(dayKey, dailySummary) {
@@ -240,45 +183,13 @@ function drawDropoutConnectors(map, connectors, display, lineWeight, opacity) {
   }
 }
 
-function drawWaypoints(map, waypoints, eventsData) {
-  for (let i = 0; i < waypoints.length; i++) {
-    const wp = waypoints[i];
-    const fillColor = wp.event && eventsData[wp.event] ? eventsData[wp.event].color : '#777777';
-    const marker = L.circleMarker(wp.latlng, {
-      radius: 6,
-      fillColor,
-      color: '#ffffff',
-      weight: 2,
-      fillOpacity: 1
-    }).addTo(map);
-
-    marker.bindPopup(
-      `<div><b>${escapeHtml(wp.note)}</b><br><small>${formatDateTimeFull(wp.time)}</small></div>`
-    );
-    routeLayers.push(marker);
-  }
-}
-
-export function renderMapLayers(map, analysis, display, dailySummary, checkedEvents) {
+export function renderMapLayers(map, analysis, display, dailySummary) {
   clearRouteLayers(map);
 
   const isFog = display.renderMode === 'fog';
-  const isHeatmap = display.renderMode === 'heatmap';
-
-  // build event layers independently of showWaypoints
-  const eventNames = Object.keys(analysis.eventsData);
-  for (let i = 0; i < eventNames.length; i++) {
-    const name = eventNames[i];
-    const ev = analysis.eventsData[name];
-    const layer = L.polyline(ev.points, { color: ev.color, weight: 7, opacity: 0.9 });
-    eventLayers[name] = layer;
-    if (!isFog && checkedEvents.has(name)) {
-      layer.addTo(map);
-    }
-  }
-
   if (isFog) return;
 
+  const isHeatmap = display.renderMode === 'heatmap';
   const lineWeight = calcEffectiveLineWeight(display, map);
   const opacity = display.lineOpacity / 100;
   const bindPopups = !isHeatmap;
@@ -290,20 +201,6 @@ export function renderMapLayers(map, analysis, display, dailySummary, checkedEve
   }
 
   drawDropoutConnectors(map, analysis.dropoutConnectors, display, lineWeight, opacity);
-
-  if (display.showWaypoints) {
-    drawWaypoints(map, analysis.waypoints, analysis.eventsData);
-  }
-}
-
-export function setEventLayerVisible(map, eventName, visible) {
-  const layer = eventLayers[eventName];
-  if (!layer) return;
-  if (visible) {
-    layer.addTo(map);
-  } else {
-    map.removeLayer(layer);
-  }
 }
 
 export function updateRoutePhysicalWeights(map, display) {
@@ -311,7 +208,7 @@ export function updateRoutePhysicalWeights(map, display) {
   const newWeight = calcEffectiveLineWeight(display, map);
   for (let i = 0; i < routeLayers.length; i++) {
     const layer = routeLayers[i];
-    if (layer.setStyle && !(layer instanceof L.CircleMarker) && !layer.options.dashArray) {
+    if (layer.setStyle && !layer.options.dashArray) {
       layer.setStyle({ weight: newWeight });
     }
   }

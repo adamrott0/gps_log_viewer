@@ -4,9 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f8f9fa">
-  <title>GPS Tracker</title>
+  <title>Adikuv Mega Viewer</title>
   <link rel="manifest" href="./manifest.json">
-  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="./css/layout.css">
   <link rel="stylesheet" href="./css/components.css">
@@ -16,7 +15,7 @@
 
   <aside id="sidebar">
     <div class="sidebar-header">
-      <h2>GPS Záznamy</h2>
+      <h2>Adikuv Mega Viewer</h2>
       <button id="fullscreenBtn" class="btn btn-sm" type="button">Na celou obrazovku</button>
     </div>
 
@@ -106,11 +105,6 @@
           <option value="ignore">Spojit plnou čarou (Ignorovat)</option>
         </select>
       </div>
-
-      <label class="checkbox-row mt-6" id="waypointsToggleRow">
-        <input type="checkbox" id="showWaypoints">
-        <span>Zobrazit označená místa (waypointy)</span>
-      </label>
     </details>
 
     <details class="section hidden" id="statsSection" open>
@@ -124,14 +118,13 @@
         <div class="row"><span class="stats-badge badge-car">Motor</span> <span id="distCar">0.0</span> km (<span id="timeCar">0.0</span> h)</div>
       </div>
 
-      <p class="stats-text stats-divider">Body: <strong id="pointCount">0</strong> | Značky: <strong id="waypointCount">0</strong></p>
+      <p class="stats-text stats-divider">Body: <strong id="pointCount">0</strong></p>
       <div id="poiStatsList" class="stats-divider hidden"></div>
     </details>
 
     <details class="section" open>
-      <summary>Rychlostní graf a Aktivní dny</summary>
-      <button id="graphToggleBtn" class="btn" type="button">Zobrazit rychlostní graf</button>
-      <div class="row mt-8">
+      <summary>Aktivní dny</summary>
+      <div class="row mt-4">
         <select id="dayListCount" class="compact-select">
           <option value="10">Top 10 dnů</option>
           <option value="all">Všechny dny</option>
@@ -164,11 +157,6 @@
       </label>
       <p class="stats-text mt-6" id="animInfo">Rychlost: 0 bodů/s | 0 s na den</p>
       <button id="animBtn" class="btn btn-primary mt-8" type="button">Spustit animaci</button>
-    </details>
-
-    <details class="section">
-      <summary>Události</summary>
-      <div id="eventsList" class="scroll-list"><i>Zatím žádná data</i></div>
     </details>
 
     <details class="section">
@@ -259,22 +247,6 @@
         <button id="cancelPickerBtn" type="button">Zrušit</button>
       </div>
     </div>
-
-    <div id="graphContainer">
-      <div class="graph-toolbar">
-        <div class="graph-controls">
-          <label for="graphDaySelect">Vybraný den:</label>
-          <select id="graphDaySelect" style="width: 180px; margin: 0; padding: 4px;"></select>
-          <label class="checkbox-row" style="margin: 0;">
-            <input type="checkbox" id="graphColorToggle">
-            <span>Barevný gradient</span>
-          </label>
-        </div>
-      </div>
-      <div class="graph-canvas-wrap">
-        <canvas id="speedChart"></canvas>
-      </div>
-    </div>
   </main>
 
   <dialog id="gpxModal" class="modal-dialog">
@@ -296,10 +268,6 @@
         <input type="checkbox" id="gpxSplitDropouts" checked>
         <span>Rozdělit výpadky signálu do segmentů (&lt;trkseg&gt;)</span>
       </label>
-      <label class="checkbox-row">
-        <input type="checkbox" id="gpxIncludeWaypoints" checked>
-        <span>Zahrnout poznámky jako waypointy (&lt;wpt&gt;)</span>
-      </label>
       <div id="gpxSummary" class="modal-summary"></div>
     </div>
     <div class="modal-actions">
@@ -310,7 +278,6 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script type="module" src="./js/main.js"></script>
 </body>
 </html>

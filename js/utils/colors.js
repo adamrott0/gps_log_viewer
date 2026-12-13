@@ -12,10 +12,3 @@ export function getSpeedColor(speedKmh) {
   const hue = Math.floor(240 - (Math.sqrt(clamped) / Math.sqrt(maxSpeed)) * 240);
   return `hsl(${hue}, 100%, 50%)`;
 }
-
-export function getOrCreateEventColor(eventColorsMap, eventName) {
-  if (!eventColorsMap[eventName]) {
-    eventColorsMap[eventName] = `hsl(${Math.floor(Math.random() * 360)}, 80%, 45%)`;
-  }
-  return eventColorsMap[eventName];
-}
