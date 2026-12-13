@@ -6,6 +6,8 @@ const APP_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
   './css/layout.css',
   './css/components.css',
   './css/modal.css',
