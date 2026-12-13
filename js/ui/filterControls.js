@@ -16,25 +16,49 @@ export function getDateFilterRange() {
   };
 }
 
-export function setFilterToDay(dayKey) {
-  document.getElementById('dateFrom').value = dayKey || '';
+export function getRawDateInputValues() {
+  return {
+    dateFrom: document.getElementById('dateFrom').value,
+    dateTo: document.getElementById('dateTo').value
+  };
+}
+
+export function setDateRangeInputs(fromDay, toDay) {
+  document.getElementById('dateFrom').value = fromDay || '';
   document.getElementById('timeFrom').value = '';
-  document.getElementById('dateTo').value = dayKey || '';
+  document.getElementById('dateTo').value = toDay || '';
   document.getElementById('timeTo').value = '';
+}
+
+export function setFilterToDay(dayKey) {
+  setDateRangeInputs(dayKey, dayKey);
 }
 
 export function clearDateFilterInputs() {
-  document.getElementById('dateFrom').value = '';
-  document.getElementById('timeFrom').value = '';
-  document.getElementById('dateTo').value = '';
-  document.getElementById('timeTo').value = '';
+  setDateRangeInputs('', '');
 }
 
-export function initFilterControls({ onFilterChange }) {
+export function initFilterControls({ onFilterChange, onStepDay, onPreset }) {
   const ids = ['dateFrom', 'timeFrom', 'dateTo', 'timeTo'];
   for (let i = 0; i < ids.length; i++) {
     document.getElementById(ids[i]).addEventListener('change', () => {
       onFilterChange();
+    });
+  }
+
+  document.getElementById('prevDayBtn').addEventListener('click', () => {
+    if (onStepDay) onStepDay(-1);
+  });
+
+  document.getElementById('nextDayBtn').addEventListener('click', () => {
+    if (onStepDay) onStepDay(1);
+  });
+
+  const presetBtns = document.querySelectorAll('.preset-btn');
+  for (let i = 0; i < presetBtns.length; i++) {
+    presetBtns[i].addEventListener('click', e => {
+      const preset = e.currentTarget.dataset.preset;
+      if (preset && onPreset) onPreset(preset);
     });
   }
 

@@ -96,6 +96,31 @@ body {
   display: none;
 }
 
+.map-floating-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 650;
+  background: rgba(255, 255, 255, 0.94);
+  color: #222;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.map-floating-btn:hover {
+  background: #f0f0f0;
+}
+
+body.sidebar-hidden #sidebar,
+body.sidebar-hidden #resizer {
+  display: none;
+}
+
 .hidden {
   display: none !important;
 }

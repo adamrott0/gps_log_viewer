@@ -1,7 +1,9 @@
 import { BASE_MAPS } from '../config.js';
+import { escapeHtml } from '../utils/format.js';
 
 let mapInstance = null;
 let currentTileLayer = null;
+let poiCircleLayers = [];
 let pickerClickHandler = null;
 let pickerKeyHandler = null;
 let pickerCancelCallback = null;
@@ -48,6 +50,36 @@ export function fitMapToDayBounds(daySummary) {
   if (bounds.isValid()) {
     mapInstance.fitBounds(bounds);
   }
+}
+
+export function renderPoiCircles(pois, visible) {
+  if (!mapInstance) return;
+  for (let i = 0; i < poiCircleLayers.length; i++) {
+    mapInstance.removeLayer(poiCircleLayers[i]);
+  }
+  poiCircleLayers = [];
+
+  if (!visible || !Array.isArray(pois)) return;
+
+  for (let i = 0; i < pois.length; i++) {
+    const poi = pois[i];
+    const circle = L.circle([poi.lat, poi.lon], {
+      radius: poi.radius,
+      color: '#2563eb',
+      weight: 2,
+      opacity: 0.85,
+      fillColor: '#3b82f6',
+      fillOpacity: 0.15
+    }).addTo(mapInstance);
+    circle.bindPopup(`<div><b>${escapeHtml(poi.name)}</b><br>Poloměr: ${poi.radius} m</div>`);
+    poiCircleLayers.push(circle);
+  }
+}
+
+export function focusMapOnPoi(poi) {
+  if (!mapInstance || !poi) return;
+  const bounds = L.latLng(poi.lat, poi.lon).toBounds(Math.max(poi.radius * 4, 200));
+  mapInstance.fitBounds(bounds, { maxZoom: 17 });
 }
 
 export function startPoiPicker(onPick, onCancel) {

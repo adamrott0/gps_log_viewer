@@ -1,4 +1,9 @@
-import { DEFAULT_PARAMS, saveParams, saveCleaningOptions } from '../config.js';
+import {
+  DEFAULT_PARAMS,
+  DEFAULT_CLEANING_OPTIONS,
+  saveParams,
+  saveCleaningOptions
+} from '../config.js';
 
 const PARAM_BINDINGS = [
   { id: 'paramJumpSpeed', key: 'jumpMaxSpeedKmh', min: 1 },
@@ -8,13 +13,16 @@ const PARAM_BINDINGS = [
   { id: 'paramNoiseTime', key: 'noiseMinTimeMin', min: 0.1 },
   { id: 'paramDropoutTime', key: 'dropoutMinTimeMin', min: 0.1 },
   { id: 'paramDropoutDist', key: 'dropoutMinDistM', min: 1 },
+  { id: 'paramDropoutMaxDist', key: 'dropoutMaxDistM', min: 0 },
   { id: 'paramPoiGrace', key: 'poiGracePeriodMin', min: 0.1 }
 ];
 
-function writeParamsToInputs(params) {
+export function syncParamsInputs(state) {
+  document.getElementById('cleanJumps').checked = Boolean(state.cleaningOptions.cleanJumps);
+  document.getElementById('cleanNoise').checked = Boolean(state.cleaningOptions.cleanNoise);
   for (let i = 0; i < PARAM_BINDINGS.length; i++) {
     const b = PARAM_BINDINGS[i];
-    document.getElementById(b.id).value = params[b.key];
+    document.getElementById(b.id).value = state.params[b.key];
   }
 }
 
@@ -27,44 +35,38 @@ export function renderDebugInfo(stats) {
 }
 
 export function initParamsControls(state, { onCleaningChange }) {
-  writeParamsToInputs(state.params);
+  syncParamsInputs(state);
 
   const cleanJumpsEl = document.getElementById('cleanJumps');
   const cleanNoiseEl = document.getElementById('cleanNoise');
-  cleanJumpsEl.checked = state.cleaningOptions.cleanJumps;
-  cleanNoiseEl.checked = state.cleaningOptions.cleanNoise;
 
-  cleanJumpsEl.addEventListener('change', e => {
-    state.cleaningOptions.cleanJumps = e.target.checked;
-    saveCleaningOptions(state.cleaningOptions);
-    onCleaningChange();
-  });
+  document.getElementById('applyParamsBtn').addEventListener('click', () => {
+    state.cleaningOptions.cleanJumps = cleanJumpsEl.checked;
+    state.cleaningOptions.cleanNoise = cleanNoiseEl.checked;
 
-  cleanNoiseEl.addEventListener('change', e => {
-    state.cleaningOptions.cleanNoise = e.target.checked;
-    saveCleaningOptions(state.cleaningOptions);
-    onCleaningChange();
-  });
-
-  for (let i = 0; i < PARAM_BINDINGS.length; i++) {
-    const b = PARAM_BINDINGS[i];
-    document.getElementById(b.id).addEventListener('change', e => {
-      const raw = parseFloat(e.target.value);
+    for (let i = 0; i < PARAM_BINDINGS.length; i++) {
+      const b = PARAM_BINDINGS[i];
+      const inputEl = document.getElementById(b.id);
+      const raw = parseFloat(inputEl.value);
       if (Number.isNaN(raw) || raw < b.min) {
-        e.target.value = state.params[b.key];
-        return;
+        inputEl.value = state.params[b.key];
+      } else {
+        state.params[b.key] = b.integer ? Math.round(raw) : raw;
+        inputEl.value = state.params[b.key];
       }
-      state.params[b.key] = b.integer ? Math.round(raw) : raw;
-      e.target.value = state.params[b.key];
-      saveParams(state.params);
-      onCleaningChange();
-    });
-  }
+    }
+
+    saveParams(state.params);
+    saveCleaningOptions(state.cleaningOptions);
+    onCleaningChange();
+  });
 
   document.getElementById('resetParamsBtn').addEventListener('click', () => {
     state.params = { ...DEFAULT_PARAMS };
+    state.cleaningOptions = { ...DEFAULT_CLEANING_OPTIONS };
     saveParams(state.params);
-    writeParamsToInputs(state.params);
+    saveCleaningOptions(state.cleaningOptions);
+    syncParamsInputs(state);
     onCleaningChange();
   });
 }

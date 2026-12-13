@@ -119,3 +119,72 @@ export function computeDailySummary(points) {
 
   return summary;
 }
+
+export function getSortedDayKeys(dailySummary) {
+  return Object.keys(dailySummary || {}).sort();
+}
+
+export function getAdjacentDayKey(sortedDayKeys, currentFromDate, currentToDate, direction) {
+  if (!sortedDayKeys || sortedDayKeys.length === 0) return null;
+
+  if (currentFromDate && currentFromDate === currentToDate) {
+    const idx = sortedDayKeys.indexOf(currentFromDate);
+    if (idx !== -1) {
+      return sortedDayKeys[idx + direction] || null;
+    }
+    if (direction < 0) {
+      for (let i = sortedDayKeys.length - 1; i >= 0; i--) {
+        if (sortedDayKeys[i] < currentFromDate) return sortedDayKeys[i];
+      }
+      return null;
+    }
+    for (let i = 0; i < sortedDayKeys.length; i++) {
+      if (sortedDayKeys[i] > currentFromDate) return sortedDayKeys[i];
+    }
+    return null;
+  }
+
+  if (direction < 0) {
+    if (currentFromDate) {
+      for (let i = sortedDayKeys.length - 1; i >= 0; i--) {
+        if (sortedDayKeys[i] < currentFromDate) return sortedDayKeys[i];
+      }
+      return null;
+    }
+    return sortedDayKeys[sortedDayKeys.length - 1];
+  }
+
+  if (currentToDate) {
+    for (let i = 0; i < sortedDayKeys.length; i++) {
+      if (sortedDayKeys[i] > currentToDate) return sortedDayKeys[i];
+    }
+    return null;
+  }
+  return sortedDayKeys[0];
+}
+
+export function computePresetDateRange(sortedDayKeys, preset) {
+  if (!sortedDayKeys || sortedDayKeys.length === 0) return null;
+
+  const latestKey = sortedDayKeys[sortedDayKeys.length - 1];
+  const [y, m, d] = latestKey.split('-').map(Number);
+  const fmt = dt => (
+    `${dt.getFullYear()}-` +
+    `${String(dt.getMonth() + 1).padStart(2, '0')}-` +
+    `${String(dt.getDate()).padStart(2, '0')}`
+  );
+
+  if (preset === '7d') {
+    return { fromDay: fmt(new Date(y, m - 1, d - 6)), toDay: latestKey };
+  }
+  if (preset === '30d') {
+    return { fromDay: fmt(new Date(y, m - 1, d - 29)), toDay: latestKey };
+  }
+  if (preset === 'month') {
+    return { fromDay: fmt(new Date(y, m - 1, 1)), toDay: latestKey };
+  }
+  if (preset === 'year') {
+    return { fromDay: `${y}-01-01`, toDay: latestKey };
+  }
+  return null;
+}

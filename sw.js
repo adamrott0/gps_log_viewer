@@ -1,4 +1,4 @@
-const APP_CACHE = 'adikuv-mega-viewer-shell-v3';
+const APP_CACHE = 'adikuv-mega-viewer-shell-v4';
 const TILE_CACHE = 'gps-tracker-tiles-v1';
 const MAX_TILE_ENTRIES = 400;
 
@@ -6,6 +6,8 @@ const APP_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
   './css/layout.css',
   './css/components.css',
   './css/modal.css',

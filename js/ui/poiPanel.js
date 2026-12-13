@@ -1,4 +1,4 @@
-import { savePois } from '../config.js';
+import { savePois, saveUiPrefs } from '../config.js';
 import { startPoiPicker, stopPoiPicker } from '../map/mapManager.js';
 
 let editingPoiId = null;
@@ -27,7 +27,7 @@ function populateFormForEdit(poi) {
   document.getElementById('poiCancelEditBtn').classList.remove('hidden');
 }
 
-export function renderPoiList(state, onPoisChange) {
+export function renderPoiList(state, callbacks) {
   const container = document.getElementById('poiList');
   container.innerHTML = '';
 
@@ -38,6 +38,9 @@ export function renderPoiList(state, onPoisChange) {
 
     const info = document.createElement('div');
     info.className = 'poi-item-info';
+    if (callbacks && callbacks.onFocusPoi) {
+      info.addEventListener('click', () => callbacks.onFocusPoi(poi));
+    }
 
     const title = document.createElement('div');
     const strong = document.createElement('strong');
@@ -70,8 +73,8 @@ export function renderPoiList(state, onPoisChange) {
       state.pois = state.pois.filter(p => p.id !== poi.id);
       if (editingPoiId === poi.id) resetForm();
       savePois(state.pois);
-      renderPoiList(state, onPoisChange);
-      onPoisChange();
+      renderPoiList(state, callbacks);
+      if (callbacks && callbacks.onPoisChange) callbacks.onPoisChange();
     });
 
     actions.appendChild(editBtn);
@@ -83,8 +86,24 @@ export function renderPoiList(state, onPoisChange) {
   }
 }
 
-export function initPoiPanel(state, { onPoisChange }) {
-  renderPoiList(state, onPoisChange);
+export function syncPoiPanel(state, callbacks) {
+  document.getElementById('showPoiCircles').checked = Boolean(state.uiPrefs.showPoiCircles);
+  renderPoiList(state, callbacks);
+}
+
+export function initPoiPanel(state, callbacks) {
+  const showCirclesEl = document.getElementById('showPoiCircles');
+  showCirclesEl.checked = Boolean(state.uiPrefs.showPoiCircles);
+
+  showCirclesEl.addEventListener('change', () => {
+    state.uiPrefs.showPoiCircles = showCirclesEl.checked;
+    saveUiPrefs(state.uiPrefs);
+    if (callbacks && callbacks.onToggleCircles) {
+      callbacks.onToggleCircles(state.uiPrefs.showPoiCircles);
+    }
+  });
+
+  renderPoiList(state, callbacks);
 
   const form = document.getElementById('poiForm');
   const pickBtn = document.getElementById('poiPickBtn');
@@ -110,8 +129,8 @@ export function initPoiPanel(state, { onPoisChange }) {
 
     savePois(state.pois);
     resetForm();
-    renderPoiList(state, onPoisChange);
-    onPoisChange();
+    renderPoiList(state, callbacks);
+    if (callbacks && callbacks.onPoisChange) callbacks.onPoisChange();
   });
 
   cancelEditBtn.addEventListener('click', () => {

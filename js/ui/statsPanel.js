@@ -94,7 +94,7 @@ export function renderDaysList(dailySummary, onSelectDay) {
   }
 }
 
-export function initDaysListControls(uiPrefs, onDaysControlChange) {
+export function syncDaysListControls(uiPrefs) {
   const countSelect = document.getElementById('dayListCount');
   const sortSelect = document.getElementById('dayListSort');
 
@@ -104,6 +104,13 @@ export function initDaysListControls(uiPrefs, onDaysControlChange) {
   if (uiPrefs.dayListSort === 'dist' || uiPrefs.dayListSort === 'date') {
     sortSelect.value = uiPrefs.dayListSort;
   }
+}
+
+export function initDaysListControls(uiPrefs, onDaysControlChange) {
+  const countSelect = document.getElementById('dayListCount');
+  const sortSelect = document.getElementById('dayListSort');
+
+  syncDaysListControls(uiPrefs);
 
   countSelect.addEventListener('change', () => {
     uiPrefs.dayListCount = countSelect.value;

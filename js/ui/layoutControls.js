@@ -62,4 +62,16 @@ export function initLayoutControls(map, onLayoutResize) {
       if (onLayoutResize) onLayoutResize();
     }, 50);
   });
+
+  const toggleSidebarBtn = document.getElementById('toggleSidebarBtn');
+  if (toggleSidebarBtn) {
+    toggleSidebarBtn.addEventListener('click', () => {
+      const hidden = document.body.classList.toggle('sidebar-hidden');
+      toggleSidebarBtn.textContent = hidden ? 'Zobrazit panel' : 'Skrýt panel';
+      setTimeout(() => {
+        if (map) map.invalidateSize();
+        if (onLayoutResize) onLayoutResize();
+      }, 50);
+    });
+  }
 }

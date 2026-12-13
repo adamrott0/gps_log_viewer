@@ -324,6 +324,11 @@ select {
 .poi-item-info {
   min-width: 0;
   flex: 1;
+  cursor: pointer;
+}
+
+.poi-item-info:hover strong {
+  color: #2563eb;
 }
 
 .poi-item-coords {
@@ -397,4 +402,15 @@ select {
   white-space: nowrap;
   flex: 1;
   min-width: 0;
+}
+
+.preset-row {
+  display: flex;
+  gap: 4px;
+}
+
+.preset-btn {
+  flex: 1;
+  padding: 4px 2px;
+  font-size: 11px;
 }
