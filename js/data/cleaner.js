@@ -24,9 +24,11 @@ export function filterJumps(points, params) {
 
     const dKm = haversineKm(anchor.lat, anchor.lon, curr.lat, curr.lon);
     const dtHr = (curr.ts - anchor.ts) / 3600000;
-    const isSuspicious = dtHr > 0 && dtHr < 1.0 && (dKm / dtHr) > maxSpeed;
+    const isZeroDtJump = dtHr <= 0 && dKm > 0.2;
+    const isSpeedJump = dtHr > 0 && dtHr < 1.0 && (dKm / dtHr) > maxSpeed;
+    const isBounceCandidate = dtHr > 0 && dtHr < 0.25 && dKm > 0.25 && (dKm / dtHr) > 50;
 
-    if (!isSuspicious) {
+    if (!isZeroDtJump && !isSpeedJump && !isBounceCandidate) {
       const cloned = clonePoint(curr);
       kept.push(cloned);
       anchor = cloned;
@@ -40,9 +42,16 @@ export function filterJumps(points, params) {
     for (let j = i + 1; j <= limit; j++) {
       const next = points[j];
       const retKm = haversineKm(anchor.lat, anchor.lon, next.lat, next.lon);
-      const retDtHr = (next.ts - anchor.ts) / 3600000;
-      const realisticSpeed = retDtHr > 0 && (retKm / retDtHr) <= maxSpeed;
-      if (retKm <= maxReturnKm || realisticSpeed) {
+      const retDtMs = next.ts - anchor.ts;
+      const retDtHr = retDtMs / 3600000;
+
+      if (isZeroDtJump || isSpeedJump) {
+        const realisticSpeed = retDtHr > 0 && (retKm / retDtHr) <= maxSpeed;
+        if (retKm <= maxReturnKm || realisticSpeed) {
+          returnIdx = j;
+          break;
+        }
+      } else if (retDtMs > 0 && retDtMs <= 180000 && retKm <= 0.15 && retKm < dKm * 0.4) {
         returnIdx = j;
         break;
       }
@@ -202,6 +211,7 @@ export function markDropouts(points, params) {
 
   const minTimeMs = params.dropoutMinTimeMin * 60000;
   const minDistM = params.dropoutMinDistM;
+  const maxDistM = params.dropoutMaxDistM || 0;
 
   const result = points.map(pt => ({ ...pt, isDropout: false }));
   let dropouts = 0;
@@ -212,7 +222,7 @@ export function markDropouts(points, params) {
     const dtMs = curr.ts - prev.ts;
     const distM = haversineMeters(prev.lat, prev.lon, curr.lat, curr.lon);
 
-    if (dtMs > minTimeMs && distM > minDistM) {
+    if ((dtMs > minTimeMs && distM > minDistM) || (maxDistM > 0 && distM > maxDistM)) {
       curr.isDropout = true;
       dropouts++;
     }

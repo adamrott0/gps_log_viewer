@@ -12,6 +12,7 @@ export const DEFAULT_PARAMS = {
   noiseMinTimeMin: 2,
   dropoutMinTimeMin: 3,
   dropoutMinDistM: 200,
+  dropoutMaxDistM: 500,
   poiGracePeriodMin: 5
 };
 
