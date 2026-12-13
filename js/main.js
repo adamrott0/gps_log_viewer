@@ -113,7 +113,7 @@ function runPoiOnlyRefresh() {
   state.poiLog = detectPoiVisits(
     state.postJumpPoints,
     state.pois,
-    state.params.poiGracePeriodMin
+    state.params
   );
   const { fromTs, toTs } = getDateFilterRange();
   const movementStats = computeMovementStats(state.filteredPoints);

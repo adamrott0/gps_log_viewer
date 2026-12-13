@@ -166,7 +166,7 @@ function drawSolidPolylines(map, segments, display, dailySummary, lineWeight, op
 function drawDropoutConnectors(map, connectors, display, lineWeight, opacity) {
   if (display.dropoutMode !== 'dash' || connectors.length === 0) return;
 
-  const dashColor = display.colorMode === 'solid' ? display.baseColor : '#666666';
+  const dashColor = '#666666';
   const dashOpacity = Math.max(0.2, Math.min(opacity * 0.5, 0.5));
   const dashWeight = Math.max(2, Math.min(lineWeight, 6));
 

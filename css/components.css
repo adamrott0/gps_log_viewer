@@ -255,7 +255,6 @@ select {
   flex-shrink: 0;
 }
 
-.badge-idle { background: #6c757d; }
 .badge-walk { background: #28a745; }
 .badge-bike { background: #ffc107; color: #000; }
 .badge-car { background: #dc3545; }

@@ -4,8 +4,6 @@ export function renderStatsPanel(movementStats, pointCount, poiStats) {
   document.getElementById('statsSection').classList.remove('hidden');
 
   document.getElementById('totalDistance').textContent = movementStats.totalDist.toFixed(2);
-  document.getElementById('distIdle').textContent = movementStats.distIdle.toFixed(1);
-  document.getElementById('timeIdle').textContent = movementStats.timeIdle.toFixed(1);
   document.getElementById('distWalk').textContent = movementStats.distWalk.toFixed(1);
   document.getElementById('timeWalk').textContent = movementStats.timeWalk.toFixed(1);
   document.getElementById('distBike').textContent = movementStats.distBike.toFixed(1);

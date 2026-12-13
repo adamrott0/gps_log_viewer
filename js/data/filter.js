@@ -13,8 +13,6 @@ export function filterByDateRange(points, fromTs, toTs) {
 export function computeMovementStats(points) {
   const stats = {
     totalDist: 0,
-    distIdle: 0,
-    timeIdle: 0,
     distWalk: 0,
     timeWalk: 0,
     distBike: 0,
@@ -42,10 +40,7 @@ export function computeMovementStats(points) {
 
     stats.totalDist += dKm;
 
-    if (speed < SPEED_LIMITS.idleMaxKmh) {
-      stats.distIdle += dKm;
-      stats.timeIdle += dtHr;
-    } else if (speed < SPEED_LIMITS.walkMaxKmh) {
+    if (speed < SPEED_LIMITS.walkMaxKmh) {
       stats.distWalk += dKm;
       stats.timeWalk += dtHr;
     } else if (speed < SPEED_LIMITS.bikeMaxKmh) {

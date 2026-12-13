@@ -13,7 +13,6 @@ export const DEFAULT_PARAMS = {
 };
 
 export const SPEED_LIMITS = {
-  idleMaxKmh: 1,
   walkMaxKmh: 10,
   bikeMaxKmh: 30
 };

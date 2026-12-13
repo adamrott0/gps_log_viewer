@@ -62,14 +62,15 @@ export function filterJumps(points, params) {
   return { points: kept, jumpsRemoved };
 }
 
-export function detectPoiVisits(points, poiList, gracePeriodMin) {
+export function detectPoiVisits(points, poiList, params) {
   if (points.length === 0 || poiList.length === 0) return [];
 
-  const graceMs = gracePeriodMin * 60000;
+  const graceMs = params.poiGracePeriodMin * 60000;
   const log = [];
 
   for (let pIdx = 0; pIdx < poiList.length; pIdx++) {
     const poi = poiList[pIdx];
+    const nearbyExitDistM = Math.max(poi.radius * 2, params.dropoutMinDistM);
     let activeVisit = null;
 
     for (let i = 0; i < points.length; i++) {
@@ -78,26 +79,52 @@ export function detectPoiVisits(points, poiList, gracePeriodMin) {
 
       if (distM <= poi.radius) {
         if (!activeVisit) {
-          activeVisit = { entryTs: pt.ts, lastSeenTs: pt.ts };
-        } else if (pt.ts - activeVisit.lastSeenTs > graceMs) {
+          activeVisit = {
+            entryTs: pt.ts,
+            lastInsideTs: pt.ts,
+            lastInsidePt: pt,
+            sawOutside: false
+          };
+        } else if (activeVisit.sawOutside && pt.ts - activeVisit.lastInsideTs > graceMs) {
           log.push({
             id: poi.id,
             name: poi.name,
             entryTs: activeVisit.entryTs,
-            exitTs: activeVisit.lastSeenTs
+            exitTs: activeVisit.lastInsideTs
           });
-          activeVisit = { entryTs: pt.ts, lastSeenTs: pt.ts };
+          activeVisit = {
+            entryTs: pt.ts,
+            lastInsideTs: pt.ts,
+            lastInsidePt: pt,
+            sawOutside: false
+          };
         } else {
-          activeVisit.lastSeenTs = pt.ts;
+          activeVisit.lastInsideTs = pt.ts;
+          activeVisit.lastInsidePt = pt;
+          activeVisit.sawOutside = false;
         }
-      } else if (activeVisit && pt.ts - activeVisit.lastSeenTs > graceMs) {
-        log.push({
-          id: poi.id,
-          name: poi.name,
-          entryTs: activeVisit.entryTs,
-          exitTs: activeVisit.lastSeenTs
-        });
-        activeVisit = null;
+      } else if (activeVisit) {
+        if (pt.ts - activeVisit.lastInsideTs > graceMs) {
+          const jumpFromLastM = haversineMeters(
+            activeVisit.lastInsidePt.lat,
+            activeVisit.lastInsidePt.lon,
+            pt.lat,
+            pt.lon
+          );
+          const exitTs = !activeVisit.sawOutside && jumpFromLastM <= nearbyExitDistM
+            ? pt.ts
+            : activeVisit.lastInsideTs;
+
+          log.push({
+            id: poi.id,
+            name: poi.name,
+            entryTs: activeVisit.entryTs,
+            exitTs
+          });
+          activeVisit = null;
+        } else {
+          activeVisit.sawOutside = true;
+        }
       }
     }
 
@@ -106,7 +133,7 @@ export function detectPoiVisits(points, poiList, gracePeriodMin) {
         id: poi.id,
         name: poi.name,
         entryTs: activeVisit.entryTs,
-        exitTs: activeVisit.lastSeenTs
+        exitTs: activeVisit.lastInsideTs
       });
     }
   }
@@ -208,7 +235,7 @@ export function runCleaningPipeline(rawPoints, params, options, pois) {
     ? filterJumps(rawPoints, params)
     : { points: rawPoints.map(clonePoint), jumpsRemoved: 0 };
 
-  const poiLog = detectPoiVisits(jumpResult.points, pois, params.poiGracePeriodMin);
+  const poiLog = detectPoiVisits(jumpResult.points, pois, params);
 
   const noiseResult = options.cleanNoise
     ? reduceStationaryNoise(jumpResult.points, params)
