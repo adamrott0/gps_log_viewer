@@ -7,7 +7,10 @@ import {
   filterByDateRange,
   computeMovementStats,
   computePoiStats,
-  computeDailySummary
+  computeDailySummary,
+  getSortedDayKeys,
+  getAdjacentDayKey,
+  computePresetDateRange
 } from './data/filter.js';
 import {
   initMap,
@@ -33,6 +36,8 @@ import { initLayoutControls } from './ui/layoutControls.js';
 import {
   initFilterControls,
   getDateFilterRange,
+  getRawDateInputValues,
+  setDateRangeInputs,
   setFilterToDay,
   clearDateFilterInputs
 } from './ui/filterControls.js';
@@ -363,7 +368,21 @@ function init() {
   initCsvUpload();
 
   initFilterControls({
-    onFilterChange: () => runPhase2({ shouldFitBounds: true })
+    onFilterChange: () => runPhase2({ shouldFitBounds: true }),
+    onStepDay: direction => {
+      const { dateFrom, dateTo } = getRawDateInputValues();
+      const sortedDays = getSortedDayKeys(state.dailySummary);
+      const targetDay = getAdjacentDayKey(sortedDays, dateFrom, dateTo, direction);
+      if (targetDay) handleDaySelect(targetDay);
+    },
+    onPreset: preset => {
+      const sortedDays = getSortedDayKeys(state.dailySummary);
+      const range = computePresetDateRange(sortedDays, preset);
+      if (!range) return;
+      ensureAnimationStopped();
+      setDateRangeInputs(range.fromDay, range.toDay);
+      runPhase2({ shouldFitBounds: true });
+    }
   });
 
   initDisplayControls(state.display, {
