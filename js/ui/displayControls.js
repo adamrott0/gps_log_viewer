@@ -1,4 +1,4 @@
-import { BASE_MAPS, RENDER_PRESETS } from '../config.js';
+import { BASE_MAPS, getActiveDisplay, saveDisplay } from '../config.js';
 
 function populateBaseMaps(selectEl, activeKey) {
   selectEl.innerHTML = '';
@@ -13,10 +13,31 @@ function populateBaseMaps(selectEl, activeKey) {
   selectEl.value = activeKey;
 }
 
+function writeDisplayToInputs(display) {
+  document.getElementById('baseMapSelect').value = display.baseMap;
+  document.getElementById('dropoutMode').value = display.dropoutMode;
+
+  const btns = document.querySelectorAll('#renderModeToggle .mode-btn');
+  for (let i = 0; i < btns.length; i++) {
+    btns[i].classList.toggle('active', btns[i].dataset.mode === display.renderMode);
+  }
+
+  const active = getActiveDisplay(display);
+  document.getElementById('colorMode').value = active.colorMode;
+  document.getElementById('baseColor').value = active.baseColor;
+  document.getElementById('lineWeight').value = active.lineWeight;
+  document.getElementById('lineWeightVal').textContent = String(active.lineWeight);
+  document.getElementById('lineOpacity').value = active.lineOpacity;
+  document.getElementById('lineOpacityVal').textContent = String(active.lineOpacity);
+  document.getElementById('physicalWidthToggle').checked = Boolean(active.physicalWidth);
+  document.getElementById('physicalWidthMeters').value = active.physicalWidthMeters;
+}
+
 export function syncDisplayUiState(display) {
-  const isFog = display.renderMode === 'fog';
-  const isSolid = display.colorMode === 'solid';
-  const isPhysical = display.physicalWidth;
+  const active = getActiveDisplay(display);
+  const isFog = active.renderMode === 'fog';
+  const isSolid = active.colorMode === 'solid';
+  const isPhysical = active.physicalWidth;
 
   const colorModeRow = document.getElementById('colorModeRow');
   const baseColorRow = document.getElementById('baseColorRow');
@@ -28,8 +49,6 @@ export function syncDisplayUiState(display) {
   const physicalWidthRow = document.getElementById('physicalWidthRow');
   const dropoutRow = document.getElementById('dropoutRow');
   const dropoutSelect = document.getElementById('dropoutMode');
-  const waypointsRow = document.getElementById('waypointsToggleRow');
-  const waypointsInput = document.getElementById('showWaypoints');
 
   colorModeRow.classList.toggle('hidden', isFog);
 
@@ -44,104 +63,89 @@ export function syncDisplayUiState(display) {
 
   opacityLabel.textContent = isFog ? 'Průhlednost mlhy (%):' : 'Průhlednost (%):';
 
-  // fog mode ignores dropouts and waypoints
+  // fog mode ignores dropouts
   dropoutSelect.disabled = isFog;
   dropoutRow.classList.toggle('disabled-row', isFog);
-  waypointsInput.disabled = isFog;
-  waypointsRow.classList.toggle('disabled-row', isFog);
-}
-
-function applyRenderPreset(display, newMode) {
-  const prevMode = display.renderMode;
-  if (prevMode === 'fog') {
-    display.fogColor = display.baseColor;
-  } else {
-    display.trackColor = display.baseColor;
-  }
-
-  display.renderMode = newMode;
-  const preset = RENDER_PRESETS[newMode];
-  if (preset) {
-    display.lineWeight = preset.weight;
-    display.lineOpacity = preset.opacity;
-  }
-
-  if (newMode === 'fog') {
-    display.baseColor = display.fogColor || '#000000';
-  } else {
-    display.baseColor = display.trackColor || '#ff0000';
-  }
-
-  document.getElementById('baseColor').value = display.baseColor;
-  document.getElementById('lineWeight').value = display.lineWeight;
-  document.getElementById('lineWeightVal').textContent = String(display.lineWeight);
-  document.getElementById('lineOpacity').value = display.lineOpacity;
-  document.getElementById('lineOpacityVal').textContent = String(display.lineOpacity);
 }
 
 export function initDisplayControls(display, { onBaseMapChange, onDisplayChange }) {
   const baseMapSelect = document.getElementById('baseMapSelect');
   populateBaseMaps(baseMapSelect, display.baseMap);
 
+  function currentMode() {
+    if (!display.modes[display.renderMode]) {
+      display.renderMode = 'track';
+    }
+    return display.modes[display.renderMode];
+  }
+
   baseMapSelect.addEventListener('change', e => {
     display.baseMap = e.target.value;
+    saveDisplay(display);
     onBaseMapChange(display.baseMap);
   });
 
-  document.getElementById('renderMode').addEventListener('change', e => {
-    applyRenderPreset(display, e.target.value);
-    syncDisplayUiState(display);
-    onDisplayChange(true);
-  });
+  const modeButtons = document.querySelectorAll('#renderModeToggle .mode-btn');
+  for (let i = 0; i < modeButtons.length; i++) {
+    modeButtons[i].addEventListener('click', e => {
+      const mode = e.currentTarget.dataset.mode;
+      if (!mode || mode === display.renderMode) return;
+      display.renderMode = mode;
+      saveDisplay(display);
+      writeDisplayToInputs(display);
+      syncDisplayUiState(display);
+      onDisplayChange(true);
+    });
+  }
 
   document.getElementById('colorMode').addEventListener('change', e => {
-    display.colorMode = e.target.value;
+    currentMode().colorMode = e.target.value;
+    saveDisplay(display);
     syncDisplayUiState(display);
     onDisplayChange();
   });
 
   document.getElementById('baseColor').addEventListener('input', e => {
-    display.baseColor = e.target.value;
-    if (display.renderMode === 'fog') {
-      display.fogColor = display.baseColor;
-    } else {
-      display.trackColor = display.baseColor;
-    }
+    currentMode().baseColor = e.target.value;
+    saveDisplay(display);
     onDisplayChange();
   });
 
   document.getElementById('lineWeight').addEventListener('input', e => {
-    display.lineWeight = parseInt(e.target.value, 10) || 4;
-    document.getElementById('lineWeightVal').textContent = String(display.lineWeight);
+    const val = parseInt(e.target.value, 10) || 4;
+    currentMode().lineWeight = val;
+    document.getElementById('lineWeightVal').textContent = String(val);
+    saveDisplay(display);
     onDisplayChange();
   });
 
   document.getElementById('lineOpacity').addEventListener('input', e => {
-    display.lineOpacity = parseInt(e.target.value, 10) || 100;
-    document.getElementById('lineOpacityVal').textContent = String(display.lineOpacity);
+    const val = parseInt(e.target.value, 10) || 100;
+    currentMode().lineOpacity = val;
+    document.getElementById('lineOpacityVal').textContent = String(val);
+    saveDisplay(display);
     onDisplayChange();
   });
 
   document.getElementById('physicalWidthToggle').addEventListener('change', e => {
-    display.physicalWidth = e.target.checked;
+    currentMode().physicalWidth = e.target.checked;
+    saveDisplay(display);
     syncDisplayUiState(display);
     onDisplayChange();
   });
 
   document.getElementById('physicalWidthMeters').addEventListener('input', e => {
-    display.physicalWidthMeters = Math.max(1, parseFloat(e.target.value) || 10);
+    currentMode().physicalWidthMeters = Math.max(1, parseFloat(e.target.value) || 10);
+    saveDisplay(display);
     onDisplayChange();
   });
 
   document.getElementById('dropoutMode').addEventListener('change', e => {
     display.dropoutMode = e.target.value;
+    saveDisplay(display);
     onDisplayChange();
   });
 
-  document.getElementById('showWaypoints').addEventListener('change', e => {
-    display.showWaypoints = e.target.checked;
-    onDisplayChange();
-  });
-
+  writeDisplayToInputs(display);
   syncDisplayUiState(display);
 }

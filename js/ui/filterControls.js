@@ -21,7 +21,6 @@ export function setFilterToDay(dayKey) {
   document.getElementById('timeFrom').value = '';
   document.getElementById('dateTo').value = dayKey || '';
   document.getElementById('timeTo').value = '';
-  document.getElementById('graphDaySelect').value = dayKey || '';
 }
 
 export function clearDateFilterInputs() {
@@ -29,7 +28,6 @@ export function clearDateFilterInputs() {
   document.getElementById('timeFrom').value = '';
   document.getElementById('dateTo').value = '';
   document.getElementById('timeTo').value = '';
-  document.getElementById('graphDaySelect').value = '';
 }
 
 export function initFilterControls({ onFilterChange }) {

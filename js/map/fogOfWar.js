@@ -1,3 +1,4 @@
+import { getActiveDisplay } from '../config.js';
 import { calcEffectiveLineWeight } from '../utils/geo.js';
 
 let cachedSegments = [];
@@ -24,6 +25,8 @@ export function renderFogSegments(map, segments, display) {
   const canvas = getCanvas();
   if (!canvas || !map) return;
 
+  const d = display.modes ? getActiveDisplay(display) : display;
+
   const size = map.getSize();
   if (canvas.width !== size.x || canvas.height !== size.y) {
     canvas.width = size.x;
@@ -35,8 +38,8 @@ export function renderFogSegments(map, segments, display) {
 
   // fill darkness overlay
   ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = display.baseColor;
-  ctx.globalAlpha = display.lineOpacity / 100;
+  ctx.fillStyle = d.baseColor;
+  ctx.globalAlpha = d.lineOpacity / 100;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   if (!segments || segments.length === 0) return;
@@ -45,7 +48,7 @@ export function renderFogSegments(map, segments, display) {
   ctx.globalCompositeOperation = 'destination-out';
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.lineWidth = calcEffectiveLineWeight(display, map);
+  ctx.lineWidth = calcEffectiveLineWeight(d, map);
   ctx.globalAlpha = 1.0;
   ctx.beginPath();
 
@@ -70,6 +73,7 @@ export function renderFogSegments(map, segments, display) {
 }
 
 export function syncFogCanvas(map, display) {
-  if (display.renderMode !== 'fog') return;
-  renderFogSegments(map, cachedSegments, display);
+  const d = display.modes ? getActiveDisplay(display) : display;
+  if (d.renderMode !== 'fog') return;
+  renderFogSegments(map, cachedSegments, d);
 }

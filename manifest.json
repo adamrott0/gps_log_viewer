@@ -1,17 +1,9 @@
 {
-  "name": "GPS Tracker",
-  "short_name": "GPS Tracker",
+  "name": "Adikuv Mega Viewer",
+  "short_name": "Adikuv Mega Viewer",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#f8f9fa",
-  "icons": [
-    {
-      "src": "./icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
+  "theme_color": "#f8f9fa"
 }

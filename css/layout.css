@@ -96,43 +96,6 @@ body {
   display: none;
 }
 
-#graphContainer {
-  height: 220px;
-  flex-shrink: 0;
-  background: #fff;
-  border-top: 1px solid #ddd;
-  display: none;
-  flex-direction: column;
-  padding: 10px;
-  z-index: 10;
-}
-
-#graphContainer.open {
-  display: flex;
-}
-
-.graph-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.graph-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.graph-canvas-wrap {
-  flex-grow: 1;
-  position: relative;
-  min-height: 0;
-}
-
 .hidden {
   display: none !important;
 }
@@ -175,9 +138,5 @@ body {
     font-size: 20px;
     line-height: 16px;
     margin-top: -6px;
-  }
-
-  #graphContainer {
-    height: 170px;
   }
 }

@@ -1,3 +1,5 @@
+import { getActiveDisplay } from '../config.js';
+
 const EARTH_RADIUS_KM = 6371;
 const DEG_TO_RAD = Math.PI / 180;
 
@@ -21,11 +23,12 @@ export function calcMetersPerPx(lat, zoom) {
 }
 
 export function calcEffectiveLineWeight(display, map) {
-  if (!display.physicalWidth) {
-    return display.lineWeight;
+  const d = display.modes ? getActiveDisplay(display) : display;
+  if (!d.physicalWidth) {
+    return d.lineWeight;
   }
   const centerLat = map.getCenter().lat;
   const mpp = calcMetersPerPx(centerLat, map.getZoom());
-  const meters = display.physicalWidthMeters || 10;
+  const meters = d.physicalWidthMeters || 10;
   return Math.max(1, meters / mpp);
 }

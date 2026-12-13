@@ -4,9 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f8f9fa">
-  <title>GPS Tracker</title>
+  <title>Adikuv Mega Viewer</title>
   <link rel="manifest" href="./manifest.json">
-  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="./css/layout.css">
   <link rel="stylesheet" href="./css/components.css">
@@ -16,159 +15,18 @@
 
   <aside id="sidebar">
     <div class="sidebar-header">
-      <h2>GPS Záznamy</h2>
+      <h2>Adikuv Mega Viewer</h2>
       <button id="fullscreenBtn" class="btn btn-sm" type="button">Na celou obrazovku</button>
     </div>
 
     <details class="section" open>
       <summary>Vstup a Export</summary>
       <input type="file" id="csvFileInput" accept=".csv">
+      <div id="savedCsvRow" class="saved-csv-row hidden mt-6">
+        <span id="savedCsvName" class="saved-csv-name"></span>
+        <button id="clearCsvBtn" class="btn btn-sm btn-danger-outline" type="button">Smazat</button>
+      </div>
       <button id="openGpxModalBtn" class="btn mt-8" type="button">Exportovat do GPX</button>
-    </details>
-
-    <details class="section" open>
-      <summary>Časová filtrace</summary>
-      <div class="row mt-4">
-        <div class="date-col">
-          <div class="field-caption">Od:</div>
-          <div class="date-inputs">
-            <input type="date" id="dateFrom">
-            <input type="time" id="timeFrom">
-          </div>
-        </div>
-      </div>
-      <div class="row mt-6">
-        <div class="date-col">
-          <div class="field-caption">Do:</div>
-          <div class="date-inputs">
-            <input type="date" id="dateTo">
-            <input type="time" id="timeTo">
-          </div>
-        </div>
-      </div>
-      <button id="clearDateFilterBtn" class="btn btn-danger-outline mt-10" type="button">Zrušit filtr data</button>
-    </details>
-
-    <details class="section" open>
-      <summary>Vzhled mapy</summary>
-
-      <div class="field-caption">Podkladová mapa:</div>
-      <select id="baseMapSelect"></select>
-
-      <div class="field-caption mt-4">Režim vykreslení:</div>
-      <select id="renderMode">
-        <option value="track">Klasická trasa</option>
-        <option value="heatmap">Heatmapa</option>
-        <option value="fog">Fog of War (Objevování mapy)</option>
-      </select>
-
-      <div id="colorModeRow">
-        <div class="field-caption mt-4">Barvení trasy:</div>
-        <select id="colorMode">
-          <option value="solid">Jednotná barva</option>
-          <option value="time">Časový gradient (modrá ➝ červená)</option>
-          <option value="speed">Rychlostní gradient (0–150 km/h)</option>
-        </select>
-      </div>
-
-      <div class="row mt-6" id="baseColorRow">
-        <label class="row-label" for="baseColor" id="baseColorLabel">Barva čáry:</label>
-        <input type="color" id="baseColor" value="#ff0000">
-      </div>
-
-      <div class="row mt-6" id="weightRow">
-        <label class="row-label" for="lineWeight">Tloušťka (px):</label>
-        <input type="range" id="lineWeight" min="1" max="40" value="4">
-        <span id="lineWeightVal" class="range-val">4</span>
-      </div>
-
-      <div class="row mt-6" id="opacityRow">
-        <label class="row-label" for="lineOpacity" id="lineOpacityLabel">Průhlednost (%):</label>
-        <input type="range" id="lineOpacity" min="5" max="100" value="100">
-        <span id="lineOpacityVal" class="range-val">100</span>
-      </div>
-
-      <label class="checkbox-row mt-8" id="physicalToggleRow">
-        <input type="checkbox" id="physicalWidthToggle">
-        <span>Fyzická šířka při zoomu (m)</span>
-      </label>
-
-      <div class="row mt-4 hidden" id="physicalWidthRow">
-        <label class="row-label indented" for="physicalWidthMeters">Šířka v metrech:</label>
-        <input type="number" id="physicalWidthMeters" class="compact-num" value="10" min="1" max="500">
-      </div>
-
-      <div id="dropoutRow" class="mt-8">
-        <div class="field-caption">Výpadky signálu:</div>
-        <select id="dropoutMode">
-          <option value="split">Skrýt (rozdělit trasu)</option>
-          <option value="dash">Poloprůhledná tečkovaná čára</option>
-          <option value="ignore">Spojit plnou čarou (Ignorovat)</option>
-        </select>
-      </div>
-
-      <label class="checkbox-row mt-6" id="waypointsToggleRow">
-        <input type="checkbox" id="showWaypoints">
-        <span>Zobrazit označená místa (waypointy)</span>
-      </label>
-    </details>
-
-    <details class="section hidden" id="statsSection" open>
-      <summary>Statistiky a Pohyb</summary>
-      <p class="stats-text stats-total">Celková vzdálenost: <strong id="totalDistance">0</strong> km</p>
-
-      <div class="stats-grid">
-        <div class="row"><span class="stats-badge badge-idle">Klid</span> <span id="distIdle">0.0</span> km (<span id="timeIdle">0.0</span> h)</div>
-        <div class="row"><span class="stats-badge badge-walk">Pěšky</span> <span id="distWalk">0.0</span> km (<span id="timeWalk">0.0</span> h)</div>
-        <div class="row"><span class="stats-badge badge-bike">Kolo</span> <span id="distBike">0.0</span> km (<span id="timeBike">0.0</span> h)</div>
-        <div class="row"><span class="stats-badge badge-car">Motor</span> <span id="distCar">0.0</span> km (<span id="timeCar">0.0</span> h)</div>
-      </div>
-
-      <p class="stats-text stats-divider">Body: <strong id="pointCount">0</strong> | Značky: <strong id="waypointCount">0</strong></p>
-      <div id="poiStatsList" class="stats-divider hidden"></div>
-    </details>
-
-    <details class="section" open>
-      <summary>Rychlostní graf a Aktivní dny</summary>
-      <button id="graphToggleBtn" class="btn" type="button">Zobrazit rychlostní graf</button>
-      <div class="row mt-8">
-        <select id="dayListCount" class="compact-select">
-          <option value="10">Top 10 dnů</option>
-          <option value="all">Všechny dny</option>
-        </select>
-        <select id="dayListSort" class="compact-select">
-          <option value="dist">Nejdelší trasa</option>
-          <option value="date">Od nejnovějšího</option>
-        </select>
-      </div>
-      <div id="daysListContainer" class="scroll-list mt-6"><i>Zatím žádná data</i></div>
-    </details>
-
-    <details class="section">
-      <summary>Animace trasy</summary>
-      <div class="row">
-        <label class="row-label" for="animDuration">Délka (vteřiny):</label>
-        <input type="number" id="animDuration" class="compact-num" value="10" min="1" max="600">
-      </div>
-      <label class="checkbox-row mt-6">
-        <input type="checkbox" id="animFadingSnake">
-        <span>Mizející režim (had)</span>
-      </label>
-      <div class="row mt-4 hidden" id="snakeTimeRow">
-        <label class="row-label indented" for="animSnakeHours">Paměť (hodiny):</label>
-        <input type="number" id="animSnakeHours" class="compact-num" value="5" min="1" max="100">
-      </div>
-      <label class="checkbox-row mt-4">
-        <input type="checkbox" id="animFollowCamera" checked>
-        <span>Sledovat kamerou</span>
-      </label>
-      <p class="stats-text mt-6" id="animInfo">Rychlost: 0 bodů/s | 0 s na den</p>
-      <button id="animBtn" class="btn btn-primary mt-8" type="button">Spustit animaci</button>
-    </details>
-
-    <details class="section">
-      <summary>Události</summary>
-      <div id="eventsList" class="scroll-list"><i>Zatím žádná data</i></div>
     </details>
 
     <details class="section">
@@ -226,6 +84,139 @@
       <div id="debugInfo" class="debug-info"><i>Čekám na data...</i></div>
     </details>
 
+    <details class="section" open>
+      <summary>Časová filtrace</summary>
+      <div class="row mt-4">
+        <div class="date-col">
+          <div class="field-caption">Od:</div>
+          <div class="date-inputs">
+            <input type="date" id="dateFrom">
+            <input type="time" id="timeFrom">
+          </div>
+        </div>
+      </div>
+      <div class="row mt-6">
+        <div class="date-col">
+          <div class="field-caption">Do:</div>
+          <div class="date-inputs">
+            <input type="date" id="dateTo">
+            <input type="time" id="timeTo">
+          </div>
+        </div>
+      </div>
+      <button id="clearDateFilterBtn" class="btn btn-danger-outline mt-10" type="button">Zrušit filtr data</button>
+    </details>
+
+    <details class="section" open>
+      <summary>Vzhled mapy</summary>
+
+      <div class="field-caption">Podkladová mapa:</div>
+      <select id="baseMapSelect"></select>
+
+      <div class="field-caption mt-4">Režim vykreslení:</div>
+      <div class="mode-toggle" id="renderModeToggle" role="group">
+        <button type="button" class="mode-btn active" data-mode="track">Trasa</button>
+        <button type="button" class="mode-btn" data-mode="heatmap">Heatmapa</button>
+        <button type="button" class="mode-btn" data-mode="fog">Fog of War</button>
+      </div>
+
+      <div id="colorModeRow">
+        <div class="field-caption mt-4">Barvení trasy:</div>
+        <select id="colorMode">
+          <option value="solid">Jednotná barva</option>
+          <option value="time">Časový gradient (modrá ➝ červená)</option>
+          <option value="speed">Rychlostní gradient (0–150 km/h)</option>
+        </select>
+      </div>
+
+      <div class="row mt-6" id="baseColorRow">
+        <label class="row-label" for="baseColor" id="baseColorLabel">Barva čáry:</label>
+        <input type="color" id="baseColor" value="#ff0000">
+      </div>
+
+      <div class="row mt-6" id="weightRow">
+        <label class="row-label" for="lineWeight">Tloušťka (px):</label>
+        <input type="range" id="lineWeight" min="1" max="40" value="4">
+        <span id="lineWeightVal" class="range-val">4</span>
+      </div>
+
+      <div class="row mt-6" id="opacityRow">
+        <label class="row-label" for="lineOpacity" id="lineOpacityLabel">Průhlednost (%):</label>
+        <input type="range" id="lineOpacity" min="5" max="100" value="100">
+        <span id="lineOpacityVal" class="range-val">100</span>
+      </div>
+
+      <label class="checkbox-row mt-8" id="physicalToggleRow">
+        <input type="checkbox" id="physicalWidthToggle">
+        <span>Fyzická šířka při zoomu (m)</span>
+      </label>
+
+      <div class="row mt-4 hidden" id="physicalWidthRow">
+        <label class="row-label indented" for="physicalWidthMeters">Šířka v metrech:</label>
+        <input type="number" id="physicalWidthMeters" class="compact-num" value="10" min="1" max="5000">
+      </div>
+
+      <div id="dropoutRow" class="mt-8">
+        <div class="field-caption">Výpadky signálu:</div>
+        <select id="dropoutMode">
+          <option value="split">Skrýt (rozdělit trasu)</option>
+          <option value="dash">Poloprůhledná tečkovaná čára</option>
+          <option value="ignore">Spojit plnou čarou (Ignorovat)</option>
+        </select>
+      </div>
+    </details>
+
+    <details class="section hidden" id="statsSection" open>
+      <summary>Statistiky a Pohyb</summary>
+      <p class="stats-text stats-total">Celková vzdálenost: <strong id="totalDistance">0</strong> km</p>
+
+      <div class="stats-grid">
+        <div class="row"><span class="stats-badge badge-walk">Pěšky</span> <span id="distWalk">0.0</span> km (<span id="timeWalk">0.0</span> h)</div>
+        <div class="row"><span class="stats-badge badge-bike">Kolo</span> <span id="distBike">0.0</span> km (<span id="timeBike">0.0</span> h)</div>
+        <div class="row"><span class="stats-badge badge-car">Motor</span> <span id="distCar">0.0</span> km (<span id="timeCar">0.0</span> h)</div>
+      </div>
+
+      <p class="stats-text stats-divider">Body: <strong id="pointCount">0</strong></p>
+      <div id="poiStatsList" class="stats-divider hidden"></div>
+    </details>
+
+    <details class="section" open>
+      <summary>Aktivní dny</summary>
+      <div class="row mt-4">
+        <select id="dayListCount" class="compact-select">
+          <option value="10">Top 10 dnů</option>
+          <option value="all">Všechny dny</option>
+        </select>
+        <select id="dayListSort" class="compact-select">
+          <option value="dist">Nejdelší trasa</option>
+          <option value="date">Od nejnovějšího</option>
+        </select>
+      </div>
+      <div id="daysListContainer" class="scroll-list mt-6"><i>Zatím žádná data</i></div>
+    </details>
+
+    <details class="section">
+      <summary>Animace trasy</summary>
+      <div class="row">
+        <label class="row-label" for="animDuration">Délka (vteřiny):</label>
+        <input type="number" id="animDuration" class="compact-num" value="10" min="1" max="600">
+      </div>
+      <label class="checkbox-row mt-6">
+        <input type="checkbox" id="animFadingSnake">
+        <span>Mizející režim (had)</span>
+      </label>
+      <div class="row mt-4 hidden" id="snakeTimeRow">
+        <label class="row-label indented" for="animSnakeHours">Paměť (hodiny):</label>
+        <input type="number" id="animSnakeHours" class="compact-num" value="5" min="1" max="100">
+      </div>
+      <label class="checkbox-row mt-4">
+        <input type="checkbox" id="animFollowCamera" checked>
+        <span>Sledovat kamerou</span>
+      </label>
+      <p class="stats-text mt-6" id="animInfo">Rychlost: 0 bodů/s | 0 s na den</p>
+      <button id="animBtn" class="btn btn-primary mt-8" type="button">Spustit animaci</button>
+    </details>
+
     <details class="section">
       <summary>Oblíbená místa (POI)</summary>
       <div id="poiList"></div>
@@ -259,22 +250,6 @@
         <button id="cancelPickerBtn" type="button">Zrušit</button>
       </div>
     </div>
-
-    <div id="graphContainer">
-      <div class="graph-toolbar">
-        <div class="graph-controls">
-          <label for="graphDaySelect">Vybraný den:</label>
-          <select id="graphDaySelect" style="width: 180px; margin: 0; padding: 4px;"></select>
-          <label class="checkbox-row" style="margin: 0;">
-            <input type="checkbox" id="graphColorToggle">
-            <span>Barevný gradient</span>
-          </label>
-        </div>
-      </div>
-      <div class="graph-canvas-wrap">
-        <canvas id="speedChart"></canvas>
-      </div>
-    </div>
   </main>
 
   <dialog id="gpxModal" class="modal-dialog">
@@ -296,10 +271,6 @@
         <input type="checkbox" id="gpxSplitDropouts" checked>
         <span>Rozdělit výpadky signálu do segmentů (&lt;trkseg&gt;)</span>
       </label>
-      <label class="checkbox-row">
-        <input type="checkbox" id="gpxIncludeWaypoints" checked>
-        <span>Zahrnout poznámky jako waypointy (&lt;wpt&gt;)</span>
-      </label>
       <div id="gpxSummary" class="modal-summary"></div>
     </div>
     <div class="modal-actions">
@@ -310,7 +281,6 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script type="module" src="./js/main.js"></script>
 </body>
 </html>

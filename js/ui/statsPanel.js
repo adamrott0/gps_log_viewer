@@ -1,11 +1,10 @@
+import { saveUiPrefs } from '../config.js';
 import { formatDayKey } from '../utils/format.js';
 
-export function renderStatsPanel(movementStats, pointCount, waypointCount, poiStats) {
+export function renderStatsPanel(movementStats, pointCount, poiStats) {
   document.getElementById('statsSection').classList.remove('hidden');
 
   document.getElementById('totalDistance').textContent = movementStats.totalDist.toFixed(2);
-  document.getElementById('distIdle').textContent = movementStats.distIdle.toFixed(1);
-  document.getElementById('timeIdle').textContent = movementStats.timeIdle.toFixed(1);
   document.getElementById('distWalk').textContent = movementStats.distWalk.toFixed(1);
   document.getElementById('timeWalk').textContent = movementStats.timeWalk.toFixed(1);
   document.getElementById('distBike').textContent = movementStats.distBike.toFixed(1);
@@ -14,7 +13,6 @@ export function renderStatsPanel(movementStats, pointCount, waypointCount, poiSt
   document.getElementById('timeCar').textContent = movementStats.timeCar.toFixed(1);
 
   document.getElementById('pointCount').textContent = String(pointCount);
-  document.getElementById('waypointCount').textContent = String(waypointCount);
 
   const poiListEl = document.getElementById('poiStatsList');
   poiListEl.innerHTML = '';
@@ -96,7 +94,26 @@ export function renderDaysList(dailySummary, onSelectDay) {
   }
 }
 
-export function initDaysListControls(onDaysControlChange) {
-  document.getElementById('dayListCount').addEventListener('change', onDaysControlChange);
-  document.getElementById('dayListSort').addEventListener('change', onDaysControlChange);
+export function initDaysListControls(uiPrefs, onDaysControlChange) {
+  const countSelect = document.getElementById('dayListCount');
+  const sortSelect = document.getElementById('dayListSort');
+
+  if (uiPrefs.dayListCount === '10' || uiPrefs.dayListCount === 'all') {
+    countSelect.value = uiPrefs.dayListCount;
+  }
+  if (uiPrefs.dayListSort === 'dist' || uiPrefs.dayListSort === 'date') {
+    sortSelect.value = uiPrefs.dayListSort;
+  }
+
+  countSelect.addEventListener('change', () => {
+    uiPrefs.dayListCount = countSelect.value;
+    saveUiPrefs(uiPrefs);
+    onDaysControlChange();
+  });
+
+  sortSelect.addEventListener('change', () => {
+    uiPrefs.dayListSort = sortSelect.value;
+    saveUiPrefs(uiPrefs);
+    onDaysControlChange();
+  });
 }

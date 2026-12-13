@@ -1,4 +1,4 @@
-const APP_CACHE = 'gps-tracker-shell-v1';
+const APP_CACHE = 'adikuv-mega-viewer-shell-v3';
 const TILE_CACHE = 'gps-tracker-tiles-v1';
 const MAX_TILE_ENTRIES = 400;
 
@@ -6,7 +6,6 @@ const APP_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icons/icon.svg',
   './css/layout.css',
   './css/components.css',
   './css/modal.css',
@@ -17,6 +16,7 @@ const APP_ASSETS = [
   './js/utils/colors.js',
   './js/utils/format.js',
   './js/data/loader.js',
+  './js/data/storage.js',
   './js/data/cleaner.js',
   './js/data/filter.js',
   './js/data/exporter.js',
@@ -30,18 +30,14 @@ const APP_ASSETS = [
   './js/ui/paramsControls.js',
   './js/ui/poiPanel.js',
   './js/ui/statsPanel.js',
-  './js/ui/eventsPanel.js',
-  './js/ui/speedChart.js',
   './js/ui/gpxModal.js',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js',
-  'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js'
+  'https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js'
 ];
 
 const TILE_HOSTS = [
   'tile.openstreetmap.org',
-  'basemaps.cartocdn.com',
   'tile.opentopomap.org',
   'server.arcgisonline.com'
 ];
