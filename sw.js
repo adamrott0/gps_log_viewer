@@ -34,6 +34,8 @@ const APP_ASSETS = [
   './js/ui/poiPanel.js',
   './js/ui/statsPanel.js',
   './js/ui/gpxModal.js',
+  './js/ui/animControls.js',
+  './js/ui/ioControls.js',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js'
