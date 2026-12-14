@@ -7,7 +7,7 @@ import {
   saveUiPrefs,
   buildConfigExport,
   parseConfigImport
-} from './config.js';
+} from './data/settingsStore.js';
 import { parseCsvFile, parseCsvText } from './data/loader.js';
 import { saveLastCsv, loadLastCsv, clearLastCsv } from './data/storage.js';
 import { runCleaningPipeline, detectPoiVisits } from './data/cleaner.js';

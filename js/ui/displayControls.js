@@ -1,4 +1,5 @@
-import { BASE_MAPS, getActiveDisplay, saveDisplay } from '../config.js';
+import { BASE_MAPS, getActiveDisplay } from '../config.js';
+import { saveDisplay } from '../data/settingsStore.js';
 
 function populateBaseMaps(selectEl, activeKey) {
   selectEl.innerHTML = '';

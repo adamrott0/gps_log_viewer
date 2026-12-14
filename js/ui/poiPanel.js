@@ -1,4 +1,4 @@
-import { savePois, saveUiPrefs } from '../config.js';
+import { savePois, saveUiPrefs } from '../data/settingsStore.js';
 import { startPoiPicker, stopPoiPicker } from '../map/mapManager.js';
 
 let editingPoiId = null;

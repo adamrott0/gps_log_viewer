@@ -19,6 +19,7 @@ const APP_ASSETS = [
   './js/utils/format.js',
   './js/data/loader.js',
   './js/data/storage.js',
+  './js/data/settingsStore.js',
   './js/data/cleaner.js',
   './js/data/filter.js',
   './js/data/exporter.js',

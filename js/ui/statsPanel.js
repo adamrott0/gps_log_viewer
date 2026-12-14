@@ -1,4 +1,4 @@
-import { saveUiPrefs } from '../config.js';
+import { saveUiPrefs } from '../data/settingsStore.js';
 import { formatDayKey } from '../utils/format.js';
 
 export function renderStatsPanel(movementStats, pointCount, poiStats) {

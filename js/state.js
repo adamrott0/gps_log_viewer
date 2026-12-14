@@ -4,7 +4,7 @@ import {
   loadCleaningOptions,
   loadDisplay,
   loadUiPrefs
-} from './config.js';
+} from './data/settingsStore.js';
 
 export const state = {
   params: loadParams(),
