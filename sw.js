@@ -1,4 +1,4 @@
-const APP_CACHE = 'adikuv-mega-viewer-shell-v6';
+const APP_CACHE = 'adikuv-mega-viewer-shell-v7';
 const TILE_CACHE = 'gps-tracker-tiles-v1';
 const MAX_TILE_ENTRIES = 400;
 
