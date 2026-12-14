@@ -1,4 +1,4 @@
-import { savePois, saveUiPrefs } from '../config.js';
+import { savePois, saveUiPrefs } from '../data/settingsStore.js';
 import { startPoiPicker, stopPoiPicker } from '../map/mapManager.js';
 
 let editingPoiId = null;
@@ -138,16 +138,12 @@ export function initPoiPanel(state, callbacks) {
   });
 
   pickBtn.addEventListener('click', () => {
-    state.isPickingPoi = true;
     startPoiPicker(
       (lat, lon) => {
-        state.isPickingPoi = false;
         document.getElementById('poiLat').value = lat;
         document.getElementById('poiLon').value = lon;
       },
-      () => {
-        state.isPickingPoi = false;
-      }
+      null
     );
   });
 

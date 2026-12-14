@@ -1,9 +1,5 @@
-import {
-  DEFAULT_PARAMS,
-  DEFAULT_CLEANING_OPTIONS,
-  saveParams,
-  saveCleaningOptions
-} from '../config.js';
+import { DEFAULT_PARAMS, DEFAULT_CLEANING_OPTIONS } from '../config.js';
+import { saveParams, saveCleaningOptions } from '../data/settingsStore.js';
 
 const PARAM_BINDINGS = [
   { id: 'paramJumpSpeed', key: 'jumpMaxSpeedKmh', min: 1 },

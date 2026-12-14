@@ -10,26 +10,6 @@ export function formatDayKey(dayKey) {
   return dayKey;
 }
 
-export function formatDateTimeShort(ts) {
-  return new Date(ts).toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-}
-
-export function formatDateTimeFull(ts) {
-  return new Date(ts).toLocaleString('en-GB');
-}
-
-export function formatTimeHM(ts) {
-  return new Date(ts).toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-}
-
 export function parseDateTimeInput(dateVal, timeVal, isEnd) {
   if (!dateVal) return null;
   let t = timeVal;
@@ -49,8 +29,4 @@ export function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
-}
-
-export function escapeXml(str) {
-  return escapeHtml(str).replace(/&#39;/g, '&apos;');
 }

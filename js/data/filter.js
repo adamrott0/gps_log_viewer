@@ -1,4 +1,5 @@
 import { haversineKm } from '../utils/geo.js';
+import { toLocalDayKey } from '../utils/format.js';
 import { SPEED_LIMITS, RENDER_LIMITS } from '../config.js';
 
 export function filterByDateRange(points, fromTs, toTs) {
@@ -168,20 +169,15 @@ export function computePresetDateRange(sortedDayKeys, preset) {
 
   const latestKey = sortedDayKeys[sortedDayKeys.length - 1];
   const [y, m, d] = latestKey.split('-').map(Number);
-  const fmt = dt => (
-    `${dt.getFullYear()}-` +
-    `${String(dt.getMonth() + 1).padStart(2, '0')}-` +
-    `${String(dt.getDate()).padStart(2, '0')}`
-  );
 
   if (preset === '7d') {
-    return { fromDay: fmt(new Date(y, m - 1, d - 6)), toDay: latestKey };
+    return { fromDay: toLocalDayKey(new Date(y, m - 1, d - 6).getTime()), toDay: latestKey };
   }
   if (preset === '30d') {
-    return { fromDay: fmt(new Date(y, m - 1, d - 29)), toDay: latestKey };
+    return { fromDay: toLocalDayKey(new Date(y, m - 1, d - 29).getTime()), toDay: latestKey };
   }
   if (preset === 'month') {
-    return { fromDay: fmt(new Date(y, m - 1, 1)), toDay: latestKey };
+    return { fromDay: toLocalDayKey(new Date(y, m - 1, 1).getTime()), toDay: latestKey };
   }
   if (preset === 'year') {
     return { fromDay: `${y}-01-01`, toDay: latestKey };

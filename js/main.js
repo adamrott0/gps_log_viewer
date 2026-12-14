@@ -1,17 +1,7 @@
 import { state } from './state.js';
-import {
-  saveParams,
-  savePois,
-  saveCleaningOptions,
-  saveDisplay,
-  saveUiPrefs,
-  buildConfigExport,
-  parseConfigImport
-} from './config.js';
-import { parseCsvFile, parseCsvText } from './data/loader.js';
-import { saveLastCsv, loadLastCsv, clearLastCsv } from './data/storage.js';
+import { parseCsvText } from './data/loader.js';
+import { loadLastCsv, clearLastCsv } from './data/storage.js';
 import { runCleaningPipeline, detectPoiVisits } from './data/cleaner.js';
-import { downloadJson } from './data/exporter.js';
 import {
   filterByDateRange,
   computeMovementStats,
@@ -35,12 +25,8 @@ import {
   clearRouteLayers,
   updateRoutePhysicalWeights
 } from './map/routeRenderer.js';
-import { setFogVisible, setFogSegments, syncFogCanvas } from './map/fogOfWar.js';
-import {
-  startAnimation,
-  stopAnimation,
-  updateAnimPhysicalWeights
-} from './map/animator.js';
+import { setFogVisible, setFogSegments, syncFogCanvas, requestFogSync } from './map/fogOfWar.js';
+import { updateAnimPhysicalWeights } from './map/animator.js';
 import { initLayoutControls } from './ui/layoutControls.js';
 import {
   initFilterControls,
@@ -50,18 +36,26 @@ import {
   setFilterToDay,
   clearDateFilterInputs
 } from './ui/filterControls.js';
-import { initDisplayControls, syncDisplayControls } from './ui/displayControls.js';
-import { initParamsControls, syncParamsInputs, renderDebugInfo } from './ui/paramsControls.js';
-import { initPoiPanel, syncPoiPanel } from './ui/poiPanel.js';
+import { initDisplayControls } from './ui/displayControls.js';
+import { initParamsControls, renderDebugInfo } from './ui/paramsControls.js';
+import { initPoiPanel } from './ui/poiPanel.js';
 import {
   renderStatsPanel,
   renderDaysList,
-  initDaysListControls,
-  syncDaysListControls
+  initDaysListControls
 } from './ui/statsPanel.js';
 import { initGpxModal } from './ui/gpxModal.js';
+import {
+  updateAnimStatsUi,
+  ensureAnimationStopped,
+  initAnimationControls
+} from './ui/animControls.js';
+import { initCsvControls, initConfigBackupControls } from './ui/ioControls.js';
 
 let map = null;
+let cachedAnalysis = null;
+let cachedAnalysisPoints = null;
+let cachedAnalysisDropoutMode = null;
 
 function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
@@ -69,40 +63,57 @@ function registerServiceWorker() {
   }
 }
 
-function updateAnimButtonUi(running) {
-  const btn = document.getElementById('animBtn');
-  btn.textContent = running ? 'Stop Animation' : 'Start Animation';
-  btn.classList.toggle('btn-danger', running);
-  btn.classList.toggle('btn-primary', !running);
+function syncFogIfActive({ toggleVisibility = false, defer = false } = {}) {
+  const isFog = state.display.renderMode === 'fog';
+  if (toggleVisibility) {
+    setFogVisible(isFog);
+  }
+  if (isFog && !state.isAnimating) {
+    if (defer) {
+      requestFogSync(map, state.display);
+    } else {
+      syncFogCanvas(map, state.display);
+    }
+  }
 }
 
-function updateAnimStatsUi() {
-  const infoEl = document.getElementById('animInfo');
-  const pts = state.filteredPoints.length;
-  if (pts === 0) {
-    infoEl.textContent = 'Speed: 0 pts/s | 0 s/day';
-    return;
+function resetDataState({ clearFileUi = false } = {}) {
+  if (clearFileUi) {
+    ensureAnimationStopped(map, state);
+    state.rawPoints = [];
+    document.getElementById('csvFileInput').value = '';
+    document.getElementById('savedCsvRow').classList.add('hidden');
+    document.getElementById('savedCsvName').textContent = '';
+    clearDateFilterInputs();
   }
 
-  const sec = Math.max(1, parseFloat(document.getElementById('animDuration').value) || 10);
-  const ptsPerSec = (pts / sec).toFixed(0);
-  let days = 0;
-  if (pts > 1) {
-    days = (state.filteredPoints[pts - 1].ts - state.filteredPoints[0].ts) / 86400000;
-  }
-  const secPerDay = days > 0 ? (sec / days).toFixed(2) : '0';
-  infoEl.textContent = `Speed: ${ptsPerSec} pts/s | ${secPerDay} s/day`;
-}
+  state.postJumpPoints = [];
+  state.cleanPoints = [];
+  state.filteredPoints = [];
+  state.poiLog = [];
+  state.phase1Stats = { jumpsRemoved: 0, noiseRemoved: 0, noiseClusters: 0, dropouts: 0 };
+  state.dailySummary = {};
+  cachedAnalysis = null;
+  cachedAnalysisPoints = null;
+  cachedAnalysisDropoutMode = null;
 
-function ensureAnimationStopped() {
-  if (!state.isAnimating) return;
-  stopAnimation(map, state, false);
-  updateAnimButtonUi(false);
+  clearRouteLayers(map);
+  setFogSegments([]);
+  syncFogIfActive();
+
+  document.getElementById('statsSection').classList.add('hidden');
+  document.getElementById('daysListContainer').innerHTML = '<i>No data yet</i>';
+  document.getElementById('debugInfo').innerHTML = '<i>Waiting for data...</i>';
+  updateAnimStatsUi(state.filteredPoints);
+
+  if (clearFileUi) {
+    clearLastCsv().catch(() => {});
+  }
 }
 
 function handleDaySelect(dayKey) {
   if (!dayKey) return;
-  ensureAnimationStopped();
+  ensureAnimationStopped(map, state);
   setFilterToDay(dayKey);
   runPhase2({ shouldFitBounds: false });
   if (state.dailySummary[dayKey]) {
@@ -112,7 +123,7 @@ function handleDaySelect(dayKey) {
 
 function runPhase1({ shouldFitBounds = false } = {}) {
   if (state.rawPoints.length === 0) return;
-  ensureAnimationStopped();
+  ensureAnimationStopped(map, state);
 
   const res = runCleaningPipeline(
     state.rawPoints,
@@ -151,15 +162,33 @@ function runPoiOnlyRefresh() {
 
 function runPhase2({ shouldFitBounds = false } = {}) {
   if (state.cleanPoints.length === 0) return;
-  ensureAnimationStopped();
+  ensureAnimationStopped(map, state);
 
   const { fromTs, toTs } = getDateFilterRange();
   state.filteredPoints = filterByDateRange(state.cleanPoints, fromTs, toTs);
-  updateAnimStatsUi();
+  updateAnimStatsUi(state.filteredPoints);
   runPhase3({ shouldFitBounds });
 }
 
-function runPhase3({ shouldFitBounds = false } = {}) {
+function getOrBuildAnalysis() {
+  if (
+    cachedAnalysis &&
+    cachedAnalysisPoints === state.filteredPoints &&
+    cachedAnalysisDropoutMode === state.display.dropoutMode
+  ) {
+    return cachedAnalysis;
+  }
+
+  cachedAnalysis = analyzePointsForRender(
+    state.filteredPoints,
+    state.display.dropoutMode
+  );
+  cachedAnalysisPoints = state.filteredPoints;
+  cachedAnalysisDropoutMode = state.display.dropoutMode;
+  return cachedAnalysis;
+}
+
+function runPhase3({ shouldFitBounds = false, updateStats = true } = {}) {
   if (state.isAnimating) return;
 
   const isFog = state.display.renderMode === 'fog';
@@ -169,17 +198,16 @@ function runPhase3({ shouldFitBounds = false } = {}) {
     clearRouteLayers(map);
     setFogSegments([]);
     if (isFog) syncFogCanvas(map, state.display);
-    const { fromTs, toTs } = getDateFilterRange();
-    const movementStats = computeMovementStats([]);
-    const poiStats = computePoiStats(state.poiLog, state.pois, fromTs, toTs);
-    renderStatsPanel(movementStats, 0, poiStats);
+    if (updateStats) {
+      const { fromTs, toTs } = getDateFilterRange();
+      const movementStats = computeMovementStats([]);
+      const poiStats = computePoiStats(state.poiLog, state.pois, fromTs, toTs);
+      renderStatsPanel(movementStats, 0, poiStats);
+    }
     return;
   }
 
-  const analysis = analyzePointsForRender(
-    state.filteredPoints,
-    state.display.dropoutMode
-  );
+  const analysis = getOrBuildAnalysis();
 
   if (shouldFitBounds) {
     fitMapToPoints(state.filteredPoints);
@@ -197,18 +225,20 @@ function runPhase3({ shouldFitBounds = false } = {}) {
     syncFogCanvas(map, state.display);
   }
 
-  const { fromTs, toTs } = getDateFilterRange();
-  const movementStats = computeMovementStats(state.filteredPoints);
-  const poiStats = computePoiStats(state.poiLog, state.pois, fromTs, toTs);
-  renderStatsPanel(
-    movementStats,
-    state.filteredPoints.length,
-    poiStats
-  );
+  if (updateStats) {
+    const { fromTs, toTs } = getDateFilterRange();
+    const movementStats = computeMovementStats(state.filteredPoints);
+    const poiStats = computePoiStats(state.poiLog, state.pois, fromTs, toTs);
+    renderStatsPanel(
+      movementStats,
+      state.filteredPoints.length,
+      poiStats
+    );
+  }
 }
 
 function loadPointsData(points, fileName, { shouldFitBounds = true } = {}) {
-  ensureAnimationStopped();
+  ensureAnimationStopped(map, state);
   state.rawPoints = points;
 
   const savedRow = document.getElementById('savedCsvRow');
@@ -217,19 +247,7 @@ function loadPointsData(points, fileName, { shouldFitBounds = true } = {}) {
   savedRow.classList.remove('hidden');
 
   if (points.length === 0) {
-    state.postJumpPoints = [];
-    state.cleanPoints = [];
-    state.filteredPoints = [];
-    state.poiLog = [];
-    state.phase1Stats = { jumpsRemoved: 0, noiseRemoved: 0, noiseClusters: 0, dropouts: 0 };
-    state.dailySummary = {};
-    clearRouteLayers(map);
-    setFogSegments([]);
-    if (state.display.renderMode === 'fog') syncFogCanvas(map, state.display);
-    document.getElementById('statsSection').classList.add('hidden');
-    document.getElementById('daysListContainer').innerHTML = '<i>No data yet</i>';
-    document.getElementById('debugInfo').innerHTML = '<i>Waiting for data...</i>';
-    updateAnimStatsUi();
+    resetDataState();
     return;
   }
 
@@ -237,192 +255,7 @@ function loadPointsData(points, fileName, { shouldFitBounds = true } = {}) {
 }
 
 function clearLoadedData() {
-  ensureAnimationStopped();
-  state.rawPoints = [];
-  state.postJumpPoints = [];
-  state.cleanPoints = [];
-  state.filteredPoints = [];
-  state.poiLog = [];
-  state.phase1Stats = { jumpsRemoved: 0, noiseRemoved: 0, noiseClusters: 0, dropouts: 0 };
-  state.dailySummary = {};
-
-  document.getElementById('csvFileInput').value = '';
-  document.getElementById('savedCsvRow').classList.add('hidden');
-  document.getElementById('savedCsvName').textContent = '';
-
-  clearDateFilterInputs();
-  clearRouteLayers(map);
-  setFogSegments([]);
-  if (state.display.renderMode === 'fog') {
-    syncFogCanvas(map, state.display);
-  }
-
-  document.getElementById('statsSection').classList.add('hidden');
-  document.getElementById('daysListContainer').innerHTML = '<i>No data yet</i>';
-  document.getElementById('debugInfo').innerHTML = '<i>Waiting for data...</i>';
-  updateAnimStatsUi();
-  clearLastCsv().catch(() => {});
-}
-
-function syncAnimationControls(uiPrefs) {
-  const durationInput = document.getElementById('animDuration');
-  const snakeCheckbox = document.getElementById('animFadingSnake');
-  const snakeTimeRow = document.getElementById('snakeTimeRow');
-  const snakeHoursInput = document.getElementById('animSnakeHours');
-  const followCameraCb = document.getElementById('animFollowCamera');
-
-  durationInput.value = uiPrefs.animDuration;
-  snakeCheckbox.checked = Boolean(uiPrefs.animFadingSnake);
-  snakeTimeRow.classList.toggle('hidden', !snakeCheckbox.checked);
-  snakeHoursInput.value = uiPrefs.animSnakeHours;
-  followCameraCb.checked = Boolean(uiPrefs.animFollowCamera);
-  updateAnimStatsUi();
-}
-
-function initAnimationControls() {
-  const durationInput = document.getElementById('animDuration');
-  const snakeCheckbox = document.getElementById('animFadingSnake');
-  const snakeTimeRow = document.getElementById('snakeTimeRow');
-  const snakeHoursInput = document.getElementById('animSnakeHours');
-  const followCameraCb = document.getElementById('animFollowCamera');
-  const animBtn = document.getElementById('animBtn');
-
-  syncAnimationControls(state.uiPrefs);
-
-  durationInput.addEventListener('input', () => {
-    state.uiPrefs.animDuration = Math.max(1, parseFloat(durationInput.value) || 10);
-    saveUiPrefs(state.uiPrefs);
-    updateAnimStatsUi();
-  });
-
-  snakeCheckbox.addEventListener('change', () => {
-    snakeTimeRow.classList.toggle('hidden', !snakeCheckbox.checked);
-    state.uiPrefs.animFadingSnake = snakeCheckbox.checked;
-    saveUiPrefs(state.uiPrefs);
-  });
-
-  snakeHoursInput.addEventListener('input', () => {
-    state.uiPrefs.animSnakeHours = Math.max(1, parseFloat(snakeHoursInput.value) || 5);
-    saveUiPrefs(state.uiPrefs);
-  });
-
-  followCameraCb.addEventListener('change', () => {
-    state.uiPrefs.animFollowCamera = followCameraCb.checked;
-    saveUiPrefs(state.uiPrefs);
-  });
-
-  animBtn.addEventListener('click', () => {
-    if (state.isAnimating) {
-      stopAnimation(map, state, true);
-      return;
-    }
-
-    if (state.filteredPoints.length === 0) return;
-
-    const options = {
-      durationSec: parseFloat(durationInput.value) || 10,
-      fadingSnake: snakeCheckbox.checked,
-      snakeHours: parseFloat(snakeHoursInput.value) || 5,
-      followCamera: followCameraCb.checked
-    };
-
-    const started = startAnimation(
-      map,
-      state,
-      options,
-      () => {
-        clearRouteLayers(map);
-        updateAnimButtonUi(true);
-      },
-      () => {
-        updateAnimButtonUi(false);
-        runPhase3({ shouldFitBounds: false });
-      }
-    );
-
-    if (!started) updateAnimButtonUi(false);
-  });
-}
-
-function initConfigBackupControls(poiCallbacks) {
-  const exportBtn = document.getElementById('exportConfigBtn');
-  const importBtn = document.getElementById('importConfigBtn');
-  const importInput = document.getElementById('importConfigInput');
-
-  exportBtn.addEventListener('click', () => {
-    downloadJson(buildConfigExport(state), 'adikuv-mega-viewer-config.json');
-  });
-
-  importBtn.addEventListener('click', () => {
-    importInput.click();
-  });
-
-  importInput.addEventListener('change', async e => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    try {
-      ensureAnimationStopped();
-      const text = await file.text();
-      const imported = parseConfigImport(text, state);
-
-      Object.assign(state.params, imported.params);
-      Object.assign(state.cleaningOptions, imported.cleaningOptions);
-      Object.assign(state.display, imported.display);
-      Object.assign(state.uiPrefs, imported.uiPrefs);
-      state.pois = imported.pois;
-
-      saveParams(state.params);
-      saveCleaningOptions(state.cleaningOptions);
-      saveDisplay(state.display);
-      saveUiPrefs(state.uiPrefs);
-      savePois(state.pois);
-
-      syncParamsInputs(state);
-      syncDisplayControls(state.display);
-      syncPoiPanel(state, poiCallbacks);
-      syncDaysListControls(state.uiPrefs);
-      syncAnimationControls(state.uiPrefs);
-
-      setBaseMap(state.display.baseMap);
-      renderPoiCircles(state.pois, state.uiPrefs.showPoiCircles);
-
-      if (state.rawPoints.length > 0) {
-        runPhase1({ shouldFitBounds: false });
-      } else {
-        setFogVisible(state.display.renderMode === 'fog');
-        if (state.display.renderMode === 'fog') {
-          syncFogCanvas(map, state.display);
-        }
-      }
-
-      alert('Settings imported.');
-    } catch (err) {
-      alert(`Failed to import JSON: ${err.message || err}`);
-    } finally {
-      importInput.value = '';
-    }
-  });
-}
-
-function initCsvUpload() {
-  const input = document.getElementById('csvFileInput');
-  const clearBtn = document.getElementById('clearCsvBtn');
-
-  input.addEventListener('change', async e => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    try {
-      const { points, text, name } = await parseCsvFile(file);
-      loadPointsData(points, name, { shouldFitBounds: true });
-      saveLastCsv(name, text).catch(() => {});
-    } catch (err) {
-      alert(`Failed to read CSV: ${err.message || err}`);
-    }
-  });
-
-  clearBtn.addEventListener('click', clearLoadedData);
+  resetDataState({ clearFileUi: true });
 }
 
 function init() {
@@ -432,26 +265,23 @@ function init() {
   renderPoiCircles(state.pois, state.uiPrefs.showPoiCircles);
 
   map.on('move', () => {
-    if (state.display.renderMode === 'fog' && !state.isAnimating) {
-      syncFogCanvas(map, state.display);
-    }
+    syncFogIfActive({ defer: true });
   });
 
   map.on('zoomend', () => {
     updateRoutePhysicalWeights(map, state.display);
     updateAnimPhysicalWeights(map, state.display);
-    if (state.display.renderMode === 'fog' && !state.isAnimating) {
-      syncFogCanvas(map, state.display);
-    }
+    syncFogIfActive();
   });
 
   initLayoutControls(map, () => {
-    if (state.display.renderMode === 'fog' && !state.isAnimating) {
-      syncFogCanvas(map, state.display);
-    }
+    syncFogIfActive();
   });
 
-  initCsvUpload();
+  initCsvControls({
+    onLoadPoints: loadPointsData,
+    onClearData: clearLoadedData
+  });
 
   initFilterControls({
     onFilterChange: () => runPhase2({ shouldFitBounds: true }),
@@ -465,7 +295,7 @@ function init() {
       const sortedDays = getSortedDayKeys(state.dailySummary);
       const range = computePresetDateRange(sortedDays, preset);
       if (!range) return;
-      ensureAnimationStopped();
+      ensureAnimationStopped(map, state);
       setDateRangeInputs(range.fromDay, range.toDay);
       runPhase2({ shouldFitBounds: true });
     }
@@ -474,14 +304,11 @@ function init() {
   initDisplayControls(state.display, {
     onBaseMapChange: mapKey => setBaseMap(mapKey),
     onDisplayChange: (modeChanged = false) => {
-      if (modeChanged) ensureAnimationStopped();
+      if (modeChanged) ensureAnimationStopped(map, state);
       if (state.rawPoints.length > 0) {
-        runPhase3({ shouldFitBounds: false });
+        runPhase3({ shouldFitBounds: false, updateStats: false });
       } else {
-        setFogVisible(state.display.renderMode === 'fog');
-        if (state.display.renderMode === 'fog') {
-          syncFogCanvas(map, state.display);
-        }
+        syncFogIfActive({ toggleVisibility: true });
       }
     }
   });
@@ -508,8 +335,20 @@ function init() {
     renderDaysList(state.dailySummary, handleDaySelect);
   });
 
-  initAnimationControls();
-  initConfigBackupControls(poiCallbacks);
+  initAnimationControls(state, map, {
+    onFinish: () => runPhase3({ shouldFitBounds: false, updateStats: false })
+  });
+
+  initConfigBackupControls(state, poiCallbacks, {
+    onBeforeImport: () => ensureAnimationStopped(map, state),
+    onAfterImport: () => {
+      if (state.rawPoints.length > 0) {
+        runPhase1({ shouldFitBounds: false });
+      } else {
+        syncFogIfActive({ toggleVisibility: true });
+      }
+    }
+  });
 
   initGpxModal({
     getRawPoints: () => state.rawPoints,
@@ -525,9 +364,7 @@ function init() {
 
   setTimeout(() => {
     map.invalidateSize();
-    if (state.display.renderMode === 'fog' && !state.isAnimating) {
-      syncFogCanvas(map, state.display);
-    }
+    syncFogIfActive();
   }, 200);
 
   loadLastCsv().then(saved => {

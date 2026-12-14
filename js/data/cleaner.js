@@ -80,11 +80,20 @@ export function detectPoiVisits(points, poiList, params) {
   for (let pIdx = 0; pIdx < poiList.length; pIdx++) {
     const poi = poiList[pIdx];
     const nearbyExitDistM = Math.max(poi.radius * 2, params.dropoutMinDistM);
+    const maxLatDelta = (poi.radius / 111000) * 1.1;
+    const maxAbsLat = Math.abs(poi.lat) + maxLatDelta;
+    const minCos = maxAbsLat >= 89.9 ? 0 : Math.cos((maxAbsLat * Math.PI) / 180);
+    const maxLonDelta = minCos > 1e-4 ? maxLatDelta / minCos : 360;
     let activeVisit = null;
 
     for (let i = 0; i < points.length; i++) {
       const pt = points[i];
-      const distM = haversineMeters(poi.lat, poi.lon, pt.lat, pt.lon);
+      let dLon = Math.abs(pt.lon - poi.lon);
+      if (dLon > 180) dLon = 360 - dLon;
+      const inBbox = Math.abs(pt.lat - poi.lat) <= maxLatDelta && dLon <= maxLonDelta;
+      if (!inBbox && !activeVisit) continue;
+
+      const distM = inBbox ? haversineMeters(poi.lat, poi.lon, pt.lat, pt.lon) : Infinity;
 
       if (distM <= poi.radius) {
         if (!activeVisit) {
@@ -204,7 +213,7 @@ export function reduceStationaryNoise(points, params) {
   return { points: result, noiseRemoved, noiseClusters };
 }
 
-export function markDropouts(points, params) {
+export function markDropouts(points, params, inPlace = false) {
   if (points.length === 0) {
     return { points: [], dropouts: 0 };
   }
@@ -213,7 +222,16 @@ export function markDropouts(points, params) {
   const minDistM = params.dropoutMinDistM;
   const maxDistM = params.dropoutMaxDistM || 0;
 
-  const result = points.map(pt => ({ ...pt, isDropout: false }));
+  let result;
+  if (inPlace) {
+    result = points;
+    for (let i = 0; i < result.length; i++) {
+      result[i].isDropout = false;
+    }
+  } else {
+    result = points.map(pt => ({ ...pt, isDropout: false }));
+  }
+
   let dropouts = 0;
 
   for (let i = 1; i < result.length; i++) {
@@ -251,7 +269,7 @@ export function runCleaningPipeline(rawPoints, params, options, pois) {
     ? reduceStationaryNoise(jumpResult.points, params)
     : { points: jumpResult.points.map(clonePoint), noiseRemoved: 0, noiseClusters: 0 };
 
-  const dropoutResult = markDropouts(noiseResult.points, params);
+  const dropoutResult = markDropouts(noiseResult.points, params, true);
 
   return {
     postJumpPoints: jumpResult.points,

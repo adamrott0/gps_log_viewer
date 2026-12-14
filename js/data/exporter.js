@@ -13,7 +13,7 @@ export function prepareExportData(rawPoints, params, gpxOptions, dateRange) {
   }
 
   if (gpxOptions.splitDropouts) {
-    pts = markDropouts(pts, params).points;
+    pts = markDropouts(pts, params, true).points;
   }
 
   if (gpxOptions.useFilter && dateRange) {
@@ -68,8 +68,8 @@ export function buildGpxXml(prepared) {
   return lines.join('\n');
 }
 
-export function downloadGpx(xml, filename = 'track_export.gpx') {
-  const blob = new Blob([xml], { type: 'application/gpx+xml' });
+function downloadBlob(content, mimeType, filename) {
+  const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -80,15 +80,10 @@ export function downloadGpx(xml, filename = 'track_export.gpx') {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+export function downloadGpx(xml, filename = 'track_export.gpx') {
+  downloadBlob(xml, 'application/gpx+xml', filename);
+}
+
 export function downloadJson(data, filename = 'adikuv-mega-viewer-config.json') {
-  const json = JSON.stringify(data, null, 2);
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBlob(JSON.stringify(data, null, 2), 'application/json', filename);
 }

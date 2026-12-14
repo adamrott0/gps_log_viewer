@@ -1,4 +1,5 @@
-import { BASE_MAPS, getActiveDisplay, saveDisplay } from '../config.js';
+import { BASE_MAPS, getActiveDisplay } from '../config.js';
+import { saveDisplay } from '../data/settingsStore.js';
 
 function populateBaseMaps(selectEl, activeKey) {
   selectEl.innerHTML = '';
@@ -84,9 +85,53 @@ export function initDisplayControls(display, { onBaseMapChange, onDisplayChange 
     return display.modes[display.renderMode];
   }
 
+  let saveTimer = null;
+  let liveRafId = 0;
+
+  function flushSaveDisplay() {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    saveDisplay(display);
+  }
+
+  function scheduleSaveDisplay() {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      saveDisplay(display);
+    }, 150);
+  }
+
+  function scheduleLiveDisplayChange() {
+    scheduleSaveDisplay();
+    if (liveRafId) return;
+    liveRafId = requestAnimationFrame(() => {
+      liveRafId = 0;
+      onDisplayChange(false);
+    });
+  }
+
+  function commitLiveDisplayControl() {
+    if (liveRafId) {
+      cancelAnimationFrame(liveRafId);
+      liveRafId = 0;
+      onDisplayChange(false);
+    }
+    flushSaveDisplay();
+  }
+
+  function cancelLiveRaf() {
+    if (liveRafId) {
+      cancelAnimationFrame(liveRafId);
+      liveRafId = 0;
+    }
+  }
+
   baseMapSelect.addEventListener('change', e => {
     display.baseMap = e.target.value;
-    saveDisplay(display);
+    flushSaveDisplay();
     onBaseMapChange(display.baseMap);
   });
 
@@ -95,8 +140,9 @@ export function initDisplayControls(display, { onBaseMapChange, onDisplayChange 
     modeButtons[i].addEventListener('click', e => {
       const mode = e.currentTarget.dataset.mode;
       if (!mode || mode === display.renderMode) return;
+      cancelLiveRaf();
       display.renderMode = mode;
-      saveDisplay(display);
+      flushSaveDisplay();
       writeDisplayToInputs(display);
       syncDisplayUiState(display);
       onDisplayChange(true);
@@ -104,51 +150,58 @@ export function initDisplayControls(display, { onBaseMapChange, onDisplayChange 
   }
 
   document.getElementById('colorMode').addEventListener('change', e => {
+    cancelLiveRaf();
     currentMode().colorMode = e.target.value;
-    saveDisplay(display);
+    flushSaveDisplay();
     syncDisplayUiState(display);
-    onDisplayChange();
+    onDisplayChange(false);
   });
 
-  document.getElementById('baseColor').addEventListener('input', e => {
+  const baseColorInput = document.getElementById('baseColor');
+  baseColorInput.addEventListener('input', e => {
     currentMode().baseColor = e.target.value;
-    saveDisplay(display);
-    onDisplayChange();
+    scheduleLiveDisplayChange();
   });
+  baseColorInput.addEventListener('change', commitLiveDisplayControl);
 
-  document.getElementById('lineWeight').addEventListener('input', e => {
+  const lineWeightInput = document.getElementById('lineWeight');
+  lineWeightInput.addEventListener('input', e => {
     const val = parseInt(e.target.value, 10) || 4;
     currentMode().lineWeight = val;
     document.getElementById('lineWeightVal').textContent = String(val);
-    saveDisplay(display);
-    onDisplayChange();
+    scheduleLiveDisplayChange();
   });
+  lineWeightInput.addEventListener('change', commitLiveDisplayControl);
 
-  document.getElementById('lineOpacity').addEventListener('input', e => {
+  const lineOpacityInput = document.getElementById('lineOpacity');
+  lineOpacityInput.addEventListener('input', e => {
     const val = parseInt(e.target.value, 10) || 100;
     currentMode().lineOpacity = val;
     document.getElementById('lineOpacityVal').textContent = String(val);
-    saveDisplay(display);
-    onDisplayChange();
+    scheduleLiveDisplayChange();
   });
+  lineOpacityInput.addEventListener('change', commitLiveDisplayControl);
 
   document.getElementById('physicalWidthToggle').addEventListener('change', e => {
+    cancelLiveRaf();
     currentMode().physicalWidth = e.target.checked;
-    saveDisplay(display);
+    flushSaveDisplay();
     syncDisplayUiState(display);
-    onDisplayChange();
+    onDisplayChange(false);
   });
 
-  document.getElementById('physicalWidthMeters').addEventListener('input', e => {
+  const physicalWidthMetersInput = document.getElementById('physicalWidthMeters');
+  physicalWidthMetersInput.addEventListener('input', e => {
     currentMode().physicalWidthMeters = Math.max(1, parseFloat(e.target.value) || 10);
-    saveDisplay(display);
-    onDisplayChange();
+    scheduleLiveDisplayChange();
   });
+  physicalWidthMetersInput.addEventListener('change', commitLiveDisplayControl);
 
   document.getElementById('dropoutMode').addEventListener('change', e => {
+    cancelLiveRaf();
     display.dropoutMode = e.target.value;
-    saveDisplay(display);
-    onDisplayChange();
+    flushSaveDisplay();
+    onDisplayChange(false);
   });
 
   writeDisplayToInputs(display);

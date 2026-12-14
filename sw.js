@@ -1,4 +1,4 @@
-const APP_CACHE = 'adikuv-mega-viewer-shell-v5';
+const APP_CACHE = 'adikuv-mega-viewer-shell-v6';
 const TILE_CACHE = 'gps-tracker-tiles-v1';
 const MAX_TILE_ENTRIES = 400;
 
@@ -19,6 +19,7 @@ const APP_ASSETS = [
   './js/utils/format.js',
   './js/data/loader.js',
   './js/data/storage.js',
+  './js/data/settingsStore.js',
   './js/data/cleaner.js',
   './js/data/filter.js',
   './js/data/exporter.js',
@@ -33,6 +34,8 @@ const APP_ASSETS = [
   './js/ui/poiPanel.js',
   './js/ui/statsPanel.js',
   './js/ui/gpxModal.js',
+  './js/ui/animControls.js',
+  './js/ui/ioControls.js',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js'

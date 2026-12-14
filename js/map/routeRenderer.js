@@ -186,7 +186,7 @@ function drawDropoutConnectors(map, connectors, display, lineWeight, opacity) {
 export function renderMapLayers(map, analysis, display, dailySummary) {
   clearRouteLayers(map);
 
-  const d = display.modes ? getActiveDisplay(display) : display;
+  const d = getActiveDisplay(display);
   const isFog = d.renderMode === 'fog';
   if (isFog) return;
 
@@ -205,7 +205,7 @@ export function renderMapLayers(map, analysis, display, dailySummary) {
 }
 
 export function updateRoutePhysicalWeights(map, display) {
-  const d = display.modes ? getActiveDisplay(display) : display;
+  const d = getActiveDisplay(display);
   if (!d.physicalWidth || d.renderMode === 'fog') return;
   const newWeight = calcEffectiveLineWeight(d, map);
   for (let i = 0; i < routeLayers.length; i++) {

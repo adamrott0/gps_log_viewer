@@ -4,7 +4,7 @@ import {
   loadCleaningOptions,
   loadDisplay,
   loadUiPrefs
-} from './config.js';
+} from './data/settingsStore.js';
 
 export const state = {
   params: loadParams(),
@@ -27,6 +27,5 @@ export const state = {
 
   dailySummary: {},
 
-  isAnimating: false,
-  isPickingPoi: false
+  isAnimating: false
 };
