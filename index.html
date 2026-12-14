@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,18 +18,18 @@
   <aside id="sidebar">
     <div class="sidebar-header">
       <h2>Adikuv Mega Viewer</h2>
-      <button id="fullscreenBtn" class="btn btn-sm" type="button">Na celou obrazovku</button>
+      <button id="fullscreenBtn" class="btn btn-sm" type="button">Fullscreen</button>
     </div>
 
     <details class="section" open>
-      <summary>Vstup a Export</summary>
+      <summary>Data &amp; Export</summary>
       <input type="file" id="csvFileInput" accept=".csv">
       <div id="savedCsvRow" class="saved-csv-row hidden mt-6">
         <span id="savedCsvName" class="saved-csv-name"></span>
-        <button id="clearCsvBtn" class="btn btn-sm btn-danger-outline" type="button">Smazat</button>
+        <button id="clearCsvBtn" class="btn btn-sm btn-danger-outline" type="button">Clear</button>
       </div>
-      <button id="openGpxModalBtn" class="btn mt-8" type="button">Exportovat do GPX</button>
-      <div class="field-caption mt-8">Záloha nastavení a POI (JSON):</div>
+      <button id="openGpxModalBtn" class="btn mt-8" type="button">Export GPX</button>
+      <div class="field-caption mt-8">Settings &amp; POI Backup (JSON):</div>
       <div class="row mt-4">
         <button id="exportConfigBtn" class="btn btn-sm" style="flex: 1;" type="button">Export JSON</button>
         <button id="importConfigBtn" class="btn btn-sm" style="flex: 1;" type="button">Import JSON</button>
@@ -38,70 +38,70 @@
     </details>
 
     <details class="section">
-      <summary>Čištění dat a Parametry</summary>
+      <summary>Data Cleaning &amp; Parameters</summary>
       <label class="checkbox-row">
         <input type="checkbox" id="cleanJumps" checked>
-        <span>Odstranit GPS úlety (skoky)</span>
+        <span>Remove GPS jumps</span>
       </label>
       <label class="checkbox-row">
         <input type="checkbox" id="cleanNoise" checked>
-        <span>Redukovat šum na místě</span>
+        <span>Reduce stationary noise</span>
       </label>
 
-      <div class="param-group-title">GPS úlety</div>
+      <div class="param-group-title">GPS Jumps</div>
       <div class="row mt-4">
-        <label class="row-label" for="paramJumpSpeed">Max. rychlost (km/h):</label>
+        <label class="row-label" for="paramJumpSpeed">Max speed (km/h):</label>
         <input type="number" id="paramJumpSpeed" class="compact-num" min="20" max="1000" step="10">
       </div>
       <div class="row mt-4">
-        <label class="row-label" for="paramJumpReturnDist">Návratová vzdálenost (km):</label>
+        <label class="row-label" for="paramJumpReturnDist">Return distance (km):</label>
         <input type="number" id="paramJumpReturnDist" class="compact-num" min="0.1" max="50" step="0.1">
       </div>
       <div class="row mt-4">
-        <label class="row-label" for="paramJumpBurst">Max. bodů ve skoku:</label>
+        <label class="row-label" for="paramJumpBurst">Max points per jump:</label>
         <input type="number" id="paramJumpBurst" class="compact-num" min="1" max="20" step="1">
       </div>
 
-      <div class="param-group-title">Šum na místě</div>
+      <div class="param-group-title">Stationary Noise</div>
       <div class="row mt-4">
-        <label class="row-label" for="paramNoiseRadius">Poloměr (m):</label>
+        <label class="row-label" for="paramNoiseRadius">Radius (m):</label>
         <input type="number" id="paramNoiseRadius" class="compact-num" min="5" max="500" step="5">
       </div>
       <div class="row mt-4">
-        <label class="row-label" for="paramNoiseTime">Min. doba (min):</label>
+        <label class="row-label" for="paramNoiseTime">Min duration (min):</label>
         <input type="number" id="paramNoiseTime" class="compact-num" min="0.5" max="60" step="0.5">
       </div>
 
-      <div class="param-group-title">Výpadky signálu</div>
+      <div class="param-group-title">Signal Dropouts</div>
       <div class="row mt-4">
-        <label class="row-label" for="paramDropoutTime">Min. doba (min):</label>
+        <label class="row-label" for="paramDropoutTime">Min duration (min):</label>
         <input type="number" id="paramDropoutTime" class="compact-num" min="0.5" max="120" step="0.5">
       </div>
       <div class="row mt-4">
-        <label class="row-label" for="paramDropoutDist">Min. vzdálenost (m):</label>
+        <label class="row-label" for="paramDropoutDist">Min distance (m):</label>
         <input type="number" id="paramDropoutDist" class="compact-num" min="10" max="5000" step="10">
       </div>
       <div class="row mt-4">
-        <label class="row-label" for="paramDropoutMaxDist">Max. přímý skok (m):</label>
+        <label class="row-label" for="paramDropoutMaxDist">Max direct jump (m):</label>
         <input type="number" id="paramDropoutMaxDist" class="compact-num" min="0" max="50000" step="50">
       </div>
 
-      <div class="param-group-title">Oblíbená místa (POI)</div>
+      <div class="param-group-title">Points of Interest (POI)</div>
       <div class="row mt-4">
-        <label class="row-label" for="paramPoiGrace">Tolerance odskoku (min):</label>
+        <label class="row-label" for="paramPoiGrace">Leave grace period (min):</label>
         <input type="number" id="paramPoiGrace" class="compact-num" min="0.5" max="60" step="0.5">
       </div>
 
-      <button id="applyParamsBtn" class="btn btn-primary mt-10" type="button">Uložit a přepočítat</button>
-      <button id="resetParamsBtn" class="btn btn-sm mt-6" type="button">Obnovit výchozí parametry</button>
-      <div id="debugInfo" class="debug-info"><i>Čekám na data...</i></div>
+      <button id="applyParamsBtn" class="btn btn-primary mt-10" type="button">Apply &amp; Recalculate</button>
+      <button id="resetParamsBtn" class="btn btn-sm mt-6" type="button">Reset to Defaults</button>
+      <div id="debugInfo" class="debug-info"><i>Waiting for data...</i></div>
     </details>
 
     <details class="section" open>
-      <summary>Časová filtrace</summary>
+      <summary>Date Filter</summary>
       <div class="row mt-4">
         <div class="date-col">
-          <div class="field-caption">Od:</div>
+          <div class="field-caption">From:</div>
           <div class="date-inputs">
             <input type="date" id="dateFrom">
             <input type="time" id="timeFrom">
@@ -110,7 +110,7 @@
       </div>
       <div class="row mt-6">
         <div class="date-col">
-          <div class="field-caption">Do:</div>
+          <div class="field-caption">To:</div>
           <div class="date-inputs">
             <input type="date" id="dateTo">
             <input type="time" id="timeTo">
@@ -118,149 +118,149 @@
         </div>
       </div>
       <div class="row mt-8">
-        <button id="prevDayBtn" class="btn btn-sm" style="flex: 1;" type="button">◀ Předchozí den</button>
-        <button id="nextDayBtn" class="btn btn-sm" style="flex: 1;" type="button">Další den ▶</button>
+        <button id="prevDayBtn" class="btn btn-sm" style="flex: 1;" type="button">◀ Prev day</button>
+        <button id="nextDayBtn" class="btn btn-sm" style="flex: 1;" type="button">Next day ▶</button>
       </div>
       <div class="preset-row mt-6">
-        <button class="btn btn-sm preset-btn" data-preset="7d" type="button">7 dní</button>
-        <button class="btn btn-sm preset-btn" data-preset="30d" type="button">30 dní</button>
-        <button class="btn btn-sm preset-btn" data-preset="month" type="button">Měsíc</button>
-        <button class="btn btn-sm preset-btn" data-preset="year" type="button">Rok</button>
+        <button class="btn btn-sm preset-btn" data-preset="7d" type="button">7 days</button>
+        <button class="btn btn-sm preset-btn" data-preset="30d" type="button">30 days</button>
+        <button class="btn btn-sm preset-btn" data-preset="month" type="button">Month</button>
+        <button class="btn btn-sm preset-btn" data-preset="year" type="button">Year</button>
       </div>
-      <button id="clearDateFilterBtn" class="btn btn-danger-outline mt-10" type="button">Zrušit filtr data</button>
+      <button id="clearDateFilterBtn" class="btn btn-danger-outline mt-10" type="button">Clear Date Filter</button>
     </details>
 
     <details class="section" open>
-      <summary>Vzhled mapy</summary>
+      <summary>Map Appearance</summary>
 
-      <div class="field-caption">Podkladová mapa:</div>
+      <div class="field-caption">Base map:</div>
       <select id="baseMapSelect"></select>
 
-      <div class="field-caption mt-4">Režim vykreslení:</div>
+      <div class="field-caption mt-4">Render mode:</div>
       <div class="mode-toggle" id="renderModeToggle" role="group">
-        <button type="button" class="mode-btn active" data-mode="track">Trasa</button>
-        <button type="button" class="mode-btn" data-mode="heatmap">Heatmapa</button>
+        <button type="button" class="mode-btn active" data-mode="track">Track</button>
+        <button type="button" class="mode-btn" data-mode="heatmap">Heatmap</button>
         <button type="button" class="mode-btn" data-mode="fog">Fog of War</button>
       </div>
 
       <div id="colorModeRow">
-        <div class="field-caption mt-4">Barvení trasy:</div>
+        <div class="field-caption mt-4">Track coloring:</div>
         <select id="colorMode">
-          <option value="solid">Jednotná barva</option>
-          <option value="time">Časový gradient (modrá ➝ červená)</option>
-          <option value="speed">Rychlostní gradient (0–150 km/h)</option>
+          <option value="solid">Solid color</option>
+          <option value="time">Time gradient (blue → red)</option>
+          <option value="speed">Speed gradient (0–150 km/h)</option>
         </select>
       </div>
 
       <div class="row mt-6" id="baseColorRow">
-        <label class="row-label" for="baseColor" id="baseColorLabel">Barva čáry:</label>
+        <label class="row-label" for="baseColor" id="baseColorLabel">Line color:</label>
         <input type="color" id="baseColor" value="#ff0000">
       </div>
 
       <div class="row mt-6" id="weightRow">
-        <label class="row-label" for="lineWeight">Tloušťka (px):</label>
+        <label class="row-label" for="lineWeight">Line width (px):</label>
         <input type="range" id="lineWeight" min="1" max="40" value="4">
         <span id="lineWeightVal" class="range-val">4</span>
       </div>
 
       <div class="row mt-6" id="opacityRow">
-        <label class="row-label" for="lineOpacity" id="lineOpacityLabel">Průhlednost (%):</label>
+        <label class="row-label" for="lineOpacity" id="lineOpacityLabel">Opacity (%):</label>
         <input type="range" id="lineOpacity" min="5" max="100" value="100">
         <span id="lineOpacityVal" class="range-val">100</span>
       </div>
 
       <label class="checkbox-row mt-8" id="physicalToggleRow">
         <input type="checkbox" id="physicalWidthToggle">
-        <span>Fyzická šířka při zoomu (m)</span>
+        <span>Physical width on zoom (m)</span>
       </label>
 
       <div class="row mt-4 hidden" id="physicalWidthRow">
-        <label class="row-label indented" for="physicalWidthMeters">Šířka v metrech:</label>
+        <label class="row-label indented" for="physicalWidthMeters">Width (m):</label>
         <input type="number" id="physicalWidthMeters" class="compact-num" value="10" min="1" max="5000">
       </div>
 
       <div id="dropoutRow" class="mt-8">
-        <div class="field-caption">Výpadky signálu:</div>
+        <div class="field-caption">Signal dropouts:</div>
         <select id="dropoutMode">
-          <option value="split">Skrýt (rozdělit trasu)</option>
-          <option value="dash">Poloprůhledná tečkovaná čára</option>
-          <option value="ignore">Spojit plnou čarou (Ignorovat)</option>
+          <option value="split">Hide (split track)</option>
+          <option value="dash">Dashed gray line</option>
+          <option value="ignore">Connect with solid line</option>
         </select>
       </div>
     </details>
 
     <details class="section hidden" id="statsSection" open>
-      <summary>Statistiky a Pohyb</summary>
-      <p class="stats-text stats-total">Celková vzdálenost: <strong id="totalDistance">0</strong> km</p>
+      <summary>Statistics</summary>
+      <p class="stats-text stats-total">Total distance: <strong id="totalDistance">0</strong> km</p>
 
       <div class="stats-grid">
-        <div class="row"><span class="stats-badge badge-walk">Pěšky</span> <span id="distWalk">0.0</span> km (<span id="timeWalk">0.0</span> h)</div>
-        <div class="row"><span class="stats-badge badge-bike">Kolo</span> <span id="distBike">0.0</span> km (<span id="timeBike">0.0</span> h)</div>
+        <div class="row"><span class="stats-badge badge-walk">Walk</span> <span id="distWalk">0.0</span> km (<span id="timeWalk">0.0</span> h)</div>
+        <div class="row"><span class="stats-badge badge-bike">Bike</span> <span id="distBike">0.0</span> km (<span id="timeBike">0.0</span> h)</div>
         <div class="row"><span class="stats-badge badge-car">Motor</span> <span id="distCar">0.0</span> km (<span id="timeCar">0.0</span> h)</div>
       </div>
 
-      <p class="stats-text stats-divider">Body: <strong id="pointCount">0</strong></p>
+      <p class="stats-text stats-divider">Points: <strong id="pointCount">0</strong></p>
       <div id="poiStatsList" class="stats-divider hidden"></div>
     </details>
 
     <details class="section" open>
-      <summary>Aktivní dny</summary>
+      <summary>Active Days</summary>
       <div class="row mt-4">
         <select id="dayListCount" class="compact-select">
-          <option value="10">Top 10 dnů</option>
-          <option value="all">Všechny dny</option>
+          <option value="10">Top 10 days</option>
+          <option value="all">All days</option>
         </select>
         <select id="dayListSort" class="compact-select">
-          <option value="dist">Nejdelší trasa</option>
-          <option value="date">Od nejnovějšího</option>
+          <option value="dist">Longest distance</option>
+          <option value="date">Newest first</option>
         </select>
       </div>
-      <div id="daysListContainer" class="scroll-list mt-6"><i>Zatím žádná data</i></div>
+      <div id="daysListContainer" class="scroll-list mt-6"><i>No data yet</i></div>
     </details>
 
     <details class="section">
-      <summary>Animace trasy</summary>
+      <summary>Route Animation</summary>
       <div class="row">
-        <label class="row-label" for="animDuration">Délka (vteřiny):</label>
+        <label class="row-label" for="animDuration">Duration (s):</label>
         <input type="number" id="animDuration" class="compact-num" value="10" min="1" max="600">
       </div>
       <label class="checkbox-row mt-6">
         <input type="checkbox" id="animFadingSnake">
-        <span>Mizející režim (had)</span>
+        <span>Fading trail (snake)</span>
       </label>
       <div class="row mt-4 hidden" id="snakeTimeRow">
-        <label class="row-label indented" for="animSnakeHours">Paměť (hodiny):</label>
+        <label class="row-label indented" for="animSnakeHours">Trail memory (h):</label>
         <input type="number" id="animSnakeHours" class="compact-num" value="5" min="1" max="100">
       </div>
       <label class="checkbox-row mt-4">
         <input type="checkbox" id="animFollowCamera" checked>
-        <span>Sledovat kamerou</span>
+        <span>Follow camera</span>
       </label>
-      <p class="stats-text mt-6" id="animInfo">Rychlost: 0 bodů/s | 0 s na den</p>
-      <button id="animBtn" class="btn btn-primary mt-8" type="button">Spustit animaci</button>
+      <p class="stats-text mt-6" id="animInfo">Speed: 0 pts/s | 0 s/day</p>
+      <button id="animBtn" class="btn btn-primary mt-8" type="button">Start Animation</button>
     </details>
 
     <details class="section">
-      <summary>Oblíbená místa (POI)</summary>
+      <summary>Points of Interest (POI)</summary>
       <label class="checkbox-row">
         <input type="checkbox" id="showPoiCircles">
-        <span>Zobrazit kruhy POI na mapě</span>
+        <span>Show POI circles on map</span>
       </label>
       <div id="poiList"></div>
       <form id="poiForm" class="poi-form">
-        <input type="text" id="poiName" placeholder="Název" required>
+        <input type="text" id="poiName" placeholder="Name" required>
         <div class="row">
           <input type="number" id="poiLat" placeholder="Lat" step="any" required>
           <input type="number" id="poiLon" placeholder="Lon" step="any" required>
         </div>
         <div class="row">
-          <label class="row-label" for="poiRadius">Poloměr (m):</label>
+          <label class="row-label" for="poiRadius">Radius (m):</label>
           <input type="number" id="poiRadius" class="compact-num" value="50" min="5" max="5000" required>
         </div>
         <div class="row mt-4">
-          <button id="poiPickBtn" class="btn btn-sm" type="button">Vybrat na mapě</button>
-          <button id="poiSaveBtn" class="btn btn-sm btn-primary" type="submit">Přidat místo</button>
-          <button id="poiCancelEditBtn" class="btn btn-sm hidden" type="button">Zrušit</button>
+          <button id="poiPickBtn" class="btn btn-sm" type="button">Pick on map</button>
+          <button id="poiSaveBtn" class="btn btn-sm btn-primary" type="submit">Add POI</button>
+          <button id="poiCancelEditBtn" class="btn btn-sm hidden" type="button">Cancel</button>
         </div>
       </form>
     </details>
@@ -272,38 +272,38 @@
     <div id="mapWrapper">
       <div id="map"></div>
       <canvas id="fogCanvas"></canvas>
-      <button id="toggleSidebarBtn" class="map-floating-btn" type="button">Skrýt panel</button>
+      <button id="toggleSidebarBtn" class="map-floating-btn" type="button">Hide Panel</button>
       <div id="mapPickerBanner" class="hidden">
-        <span>Klikni do mapy pro výběr polohy POI</span>
-        <button id="cancelPickerBtn" type="button">Zrušit</button>
+        <span>Click on the map to pick a POI location</span>
+        <button id="cancelPickerBtn" type="button">Cancel</button>
       </div>
     </div>
   </main>
 
   <dialog id="gpxModal" class="modal-dialog">
-    <h3 class="modal-title">Export do GPX</h3>
+    <h3 class="modal-title">Export GPX</h3>
     <div class="modal-body">
       <label class="checkbox-row" id="gpxUseFilterRow">
         <input type="checkbox" id="gpxUseFilter" checked>
-        <span id="gpxUseFilterLabel">Použít časový filtr</span>
+        <span id="gpxUseFilterLabel">Use date filter</span>
       </label>
       <label class="checkbox-row">
         <input type="checkbox" id="gpxCleanJumps" checked>
-        <span>Odstranit GPS úlety (skoky)</span>
+        <span>Remove GPS jumps</span>
       </label>
       <label class="checkbox-row">
         <input type="checkbox" id="gpxCleanNoise" checked>
-        <span>Redukovat šum na místě</span>
+        <span>Reduce stationary noise</span>
       </label>
       <label class="checkbox-row">
         <input type="checkbox" id="gpxSplitDropouts" checked>
-        <span>Rozdělit výpadky signálu do segmentů (&lt;trkseg&gt;)</span>
+        <span>Split signal dropouts into segments (&lt;trkseg&gt;)</span>
       </label>
       <div id="gpxSummary" class="modal-summary"></div>
     </div>
     <div class="modal-actions">
-      <button id="gpxCancelBtn" class="btn btn-sm" type="button">Zrušit</button>
-      <button id="gpxConfirmBtn" class="btn btn-sm btn-primary" type="button">Stáhnout GPX</button>
+      <button id="gpxCancelBtn" class="btn btn-sm" type="button">Cancel</button>
+      <button id="gpxConfirmBtn" class="btn btn-sm btn-primary" type="button">Download GPX</button>
     </div>
   </dialog>
 

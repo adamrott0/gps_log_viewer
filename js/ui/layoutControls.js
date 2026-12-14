@@ -56,7 +56,7 @@ export function initLayoutControls(map, onLayoutResize) {
   });
 
   document.addEventListener('fullscreenchange', () => {
-    fullscreenBtn.textContent = document.fullscreenElement ? 'Zmenšit' : 'Na celou obrazovku';
+    fullscreenBtn.textContent = document.fullscreenElement ? 'Exit' : 'Fullscreen';
     setTimeout(() => {
       if (map) map.invalidateSize();
       if (onLayoutResize) onLayoutResize();
@@ -67,7 +67,7 @@ export function initLayoutControls(map, onLayoutResize) {
   if (toggleSidebarBtn) {
     toggleSidebarBtn.addEventListener('click', () => {
       const hidden = document.body.classList.toggle('sidebar-hidden');
-      toggleSidebarBtn.textContent = hidden ? 'Zobrazit panel' : 'Skrýt panel';
+      toggleSidebarBtn.textContent = hidden ? 'Show Panel' : 'Hide Panel';
       setTimeout(() => {
         if (map) map.invalidateSize();
         if (onLayoutResize) onLayoutResize();

@@ -36,15 +36,15 @@ export function initGpxModal({
     const dateRange = getDateFilterRange();
     lastPrepared = prepareExportData(rawPoints, getParams(), readOptions(), dateRange);
     summaryEl.textContent =
-      `Body: ${lastPrepared.pointCount} | ` +
-      `Segmenty: ${lastPrepared.segmentCount}`;
+      `Points: ${lastPrepared.pointCount} | ` +
+      `Segments: ${lastPrepared.segmentCount}`;
     confirmBtn.disabled = lastPrepared.pointCount === 0;
   }
 
   openBtn.addEventListener('click', () => {
     const rawPoints = getRawPoints();
     if (rawPoints.length === 0) {
-      alert('Není načteno žádné CSV.');
+      alert('No CSV file loaded.');
       return;
     }
 
@@ -56,8 +56,8 @@ export function initGpxModal({
     useFilterCb.checked = dateRange.hasFilter;
     useFilterRow.classList.toggle('disabled-row', !dateRange.hasFilter);
     useFilterLabel.textContent = dateRange.hasFilter
-      ? 'Použít aktivní časový filtr'
-      : 'Časový filtr (není aktivní – celá data)';
+      ? 'Use active date filter'
+      : 'Date filter (inactive – all data)';
 
     cleanJumpsCb.checked = cleaning.cleanJumps;
     cleanNoiseCb.checked = cleaning.cleanNoise;
@@ -84,7 +84,7 @@ export function initGpxModal({
   confirmBtn.addEventListener('click', () => {
     if (!lastPrepared || lastPrepared.pointCount === 0) return;
     const xml = buildGpxXml(lastPrepared);
-    downloadGpx(xml, 'trasa_export.gpx');
+    downloadGpx(xml, 'track_export.gpx');
     modal.close();
   });
 }

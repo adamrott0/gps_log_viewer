@@ -47,7 +47,7 @@ export function renderDaysList(dailySummary, onSelectDay) {
   const entries = Object.values(dailySummary);
 
   if (entries.length === 0) {
-    container.innerHTML = '<i>Zatím žádná data</i>';
+    container.innerHTML = '<i>No data yet</i>';
     return;
   }
 

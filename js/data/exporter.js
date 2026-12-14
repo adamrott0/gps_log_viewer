@@ -49,7 +49,7 @@ export function buildGpxXml(prepared) {
   ];
 
   lines.push('  <trk>');
-  lines.push('    <name>Exportovaná trasa</name>');
+  lines.push('    <name>Exported track</name>');
 
   for (let s = 0; s < prepared.segments.length; s++) {
     const seg = prepared.segments[s];
@@ -68,7 +68,7 @@ export function buildGpxXml(prepared) {
   return lines.join('\n');
 }
 
-export function downloadGpx(xml, filename = 'trasa_export.gpx') {
+export function downloadGpx(xml, filename = 'track_export.gpx') {
   const blob = new Blob([xml], { type: 'application/gpx+xml' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
