@@ -71,7 +71,7 @@ function registerServiceWorker() {
 
 function updateAnimButtonUi(running) {
   const btn = document.getElementById('animBtn');
-  btn.textContent = running ? 'Zastavit animaci' : 'Spustit animaci';
+  btn.textContent = running ? 'Stop Animation' : 'Start Animation';
   btn.classList.toggle('btn-danger', running);
   btn.classList.toggle('btn-primary', !running);
 }
@@ -80,7 +80,7 @@ function updateAnimStatsUi() {
   const infoEl = document.getElementById('animInfo');
   const pts = state.filteredPoints.length;
   if (pts === 0) {
-    infoEl.textContent = 'Rychlost: 0 bodů/s | 0 s na den';
+    infoEl.textContent = 'Speed: 0 pts/s | 0 s/day';
     return;
   }
 
@@ -91,7 +91,7 @@ function updateAnimStatsUi() {
     days = (state.filteredPoints[pts - 1].ts - state.filteredPoints[0].ts) / 86400000;
   }
   const secPerDay = days > 0 ? (sec / days).toFixed(2) : '0';
-  infoEl.textContent = `Rychlost: ${ptsPerSec} bodů/s | ${secPerDay} s na den`;
+  infoEl.textContent = `Speed: ${ptsPerSec} pts/s | ${secPerDay} s/day`;
 }
 
 function ensureAnimationStopped() {
@@ -227,8 +227,8 @@ function loadPointsData(points, fileName, { shouldFitBounds = true } = {}) {
     setFogSegments([]);
     if (state.display.renderMode === 'fog') syncFogCanvas(map, state.display);
     document.getElementById('statsSection').classList.add('hidden');
-    document.getElementById('daysListContainer').innerHTML = '<i>Zatím žádná data</i>';
-    document.getElementById('debugInfo').innerHTML = '<i>Čekám na data...</i>';
+    document.getElementById('daysListContainer').innerHTML = '<i>No data yet</i>';
+    document.getElementById('debugInfo').innerHTML = '<i>Waiting for data...</i>';
     updateAnimStatsUi();
     return;
   }
@@ -258,8 +258,8 @@ function clearLoadedData() {
   }
 
   document.getElementById('statsSection').classList.add('hidden');
-  document.getElementById('daysListContainer').innerHTML = '<i>Zatím žádná data</i>';
-  document.getElementById('debugInfo').innerHTML = '<i>Čekám na data...</i>';
+  document.getElementById('daysListContainer').innerHTML = '<i>No data yet</i>';
+  document.getElementById('debugInfo').innerHTML = '<i>Waiting for data...</i>';
   updateAnimStatsUi();
   clearLastCsv().catch(() => {});
 }
@@ -396,9 +396,9 @@ function initConfigBackupControls(poiCallbacks) {
         }
       }
 
-      alert('Nastavení bylo importováno.');
+      alert('Settings imported.');
     } catch (err) {
-      alert(`Chyba při importu JSON: ${err.message || err}`);
+      alert(`Failed to import JSON: ${err.message || err}`);
     } finally {
       importInput.value = '';
     }
@@ -418,7 +418,7 @@ function initCsvUpload() {
       loadPointsData(points, name, { shouldFitBounds: true });
       saveLastCsv(name, text).catch(() => {});
     } catch (err) {
-      alert(`Chyba při čtení CSV: ${err.message || err}`);
+      alert(`Failed to read CSV: ${err.message || err}`);
     }
   });
 
@@ -534,7 +534,7 @@ function init() {
     if (saved && saved.text) {
       const points = parseCsvText(saved.text);
       if (points.length > 0) {
-        loadPointsData(points, saved.name || 'ulozeny.csv', { shouldFitBounds: true });
+        loadPointsData(points, saved.name || 'saved.csv', { shouldFitBounds: true });
       }
     }
   }).catch(() => {});

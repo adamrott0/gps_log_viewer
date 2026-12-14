@@ -83,14 +83,14 @@ export function analyzePointsForRender(points, dropoutMode) {
 function buildDayPopupHtml(dayKey, dailySummary) {
   const st = dailySummary[dayKey];
   const label = formatDayKey(dayKey);
-  if (!st) return `<b>Datum:</b> ${label}`;
+  if (!st) return `<b>Date:</b> ${label}`;
   const avg = st.durationMs > 0 ? (st.distance / (st.durationMs / 3600000)).toFixed(1) : '0.0';
   return (
     `<div>` +
-    `<b>Datum:</b> ${label}<br>` +
-    `<b>Vzdálenost:</b> ${st.distance.toFixed(2)} km<br>` +
-    `<b>Bodů:</b> ${st.points}<br>` +
-    `<b>Prům. rychlost:</b> ${avg} km/h` +
+    `<b>Date:</b> ${label}<br>` +
+    `<b>Distance:</b> ${st.distance.toFixed(2)} km<br>` +
+    `<b>Points:</b> ${st.points}<br>` +
+    `<b>Avg speed:</b> ${avg} km/h` +
     `</div>`
   );
 }

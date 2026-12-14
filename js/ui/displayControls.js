@@ -52,7 +52,7 @@ export function syncDisplayUiState(display) {
 
   colorModeRow.classList.toggle('hidden', isFog);
 
-  baseColorLabel.textContent = isFog ? 'Barva tmy:' : 'Barva čáry:';
+  baseColorLabel.textContent = isFog ? 'Fog color:' : 'Line color:';
   const colorEditable = isFog || isSolid;
   baseColorInput.disabled = !colorEditable;
   baseColorRow.classList.toggle('disabled-row', !colorEditable);
@@ -61,7 +61,7 @@ export function syncDisplayUiState(display) {
   weightRow.classList.toggle('disabled-row', isPhysical);
   physicalWidthRow.classList.toggle('hidden', !isPhysical);
 
-  opacityLabel.textContent = isFog ? 'Průhlednost mlhy (%):' : 'Průhlednost (%):';
+  opacityLabel.textContent = isFog ? 'Fog opacity (%):' : 'Opacity (%):';
 
   // fog mode ignores dropouts
   dropoutSelect.disabled = isFog;

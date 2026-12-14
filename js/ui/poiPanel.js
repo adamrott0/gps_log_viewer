@@ -13,7 +13,7 @@ function resetForm() {
   document.getElementById('poiLat').value = '';
   document.getElementById('poiLon').value = '';
   document.getElementById('poiRadius').value = '50';
-  document.getElementById('poiSaveBtn').textContent = 'Přidat místo';
+  document.getElementById('poiSaveBtn').textContent = 'Add POI';
   document.getElementById('poiCancelEditBtn').classList.add('hidden');
 }
 
@@ -23,7 +23,7 @@ function populateFormForEdit(poi) {
   document.getElementById('poiLat').value = poi.lat;
   document.getElementById('poiLon').value = poi.lon;
   document.getElementById('poiRadius').value = poi.radius;
-  document.getElementById('poiSaveBtn').textContent = 'Uložit';
+  document.getElementById('poiSaveBtn').textContent = 'Save';
   document.getElementById('poiCancelEditBtn').classList.remove('hidden');
 }
 
@@ -61,14 +61,14 @@ export function renderPoiList(state, callbacks) {
     const editBtn = document.createElement('button');
     editBtn.type = 'button';
     editBtn.className = 'btn btn-sm';
-    editBtn.textContent = 'Upravit';
+    editBtn.textContent = 'Edit';
     editBtn.addEventListener('click', () => populateFormForEdit(poi));
 
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'btn btn-sm btn-danger-outline';
     delBtn.textContent = '×';
-    delBtn.title = 'Smazat';
+    delBtn.title = 'Delete';
     delBtn.addEventListener('click', () => {
       state.pois = state.pois.filter(p => p.id !== poi.id);
       if (editingPoiId === poi.id) resetForm();

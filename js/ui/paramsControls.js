@@ -29,9 +29,9 @@ export function syncParamsInputs(state) {
 export function renderDebugInfo(stats) {
   const el = document.getElementById('debugInfo');
   el.textContent =
-    `Fáze 1 OK | Úlety: -${stats.jumpsRemoved} | ` +
-    `Šum: -${stats.noiseRemoved} (${stats.noiseClusters} shluků) | ` +
-    `Výpadky: ${stats.dropouts}`;
+    `Cleaned | Jumps: -${stats.jumpsRemoved} | ` +
+    `Noise: -${stats.noiseRemoved} (${stats.noiseClusters} clusters) | ` +
+    `Dropouts: ${stats.dropouts}`;
 }
 
 export function initParamsControls(state, { onCleaningChange }) {

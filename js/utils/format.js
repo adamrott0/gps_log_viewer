@@ -7,13 +7,11 @@ export function toLocalDayKey(ts) {
 }
 
 export function formatDayKey(dayKey) {
-  const parts = dayKey.split('-');
-  if (parts.length !== 3) return dayKey;
-  return `${parseInt(parts[2], 10)}. ${parseInt(parts[1], 10)}. ${parts[0]}`;
+  return dayKey;
 }
 
 export function formatDateTimeShort(ts) {
-  return new Date(ts).toLocaleString('cs-CZ', {
+  return new Date(ts).toLocaleString('en-GB', {
     day: 'numeric',
     month: 'numeric',
     hour: '2-digit',
@@ -22,11 +20,11 @@ export function formatDateTimeShort(ts) {
 }
 
 export function formatDateTimeFull(ts) {
-  return new Date(ts).toLocaleString('cs-CZ');
+  return new Date(ts).toLocaleString('en-GB');
 }
 
 export function formatTimeHM(ts) {
-  return new Date(ts).toLocaleTimeString('cs-CZ', {
+  return new Date(ts).toLocaleTimeString('en-GB', {
     hour: '2-digit',
     minute: '2-digit'
   });

@@ -107,13 +107,13 @@ export const BASE_MAPS = {
     attribution: '© OpenStreetMap contributors'
   },
   topo: {
-    name: 'Turistická (OpenTopoMap)',
+    name: 'Topographic (OpenTopoMap)',
     url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
     maxZoom: 17,
     attribution: '© OpenStreetMap contributors, SRTM | © OpenTopoMap'
   },
   satellite: {
-    name: 'Satelitní (Esri)',
+    name: 'Satellite (Esri)',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     maxZoom: 18,
     attribution: 'Tiles © Esri'
@@ -381,17 +381,17 @@ export function parseConfigImport(jsonText, currentState = null) {
   try {
     parsed = JSON.parse(jsonText);
   } catch {
-    throw new Error('Neplatný JSON soubor.');
+    throw new Error('Invalid JSON file.');
   }
 
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('Neplatný JSON soubor.');
+    throw new Error('Invalid JSON file.');
   }
 
   const keys = ['params', 'cleaningOptions', 'display', 'uiPrefs', 'pois'];
   const hasAny = keys.some(k => Object.prototype.hasOwnProperty.call(parsed, k));
   if (!hasAny) {
-    throw new Error('Soubor neobsahuje platná nastavení.');
+    throw new Error('File does not contain valid settings.');
   }
 
   const baseParams = currentState && currentState.params ? currentState.params : DEFAULT_PARAMS;

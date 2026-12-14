@@ -71,7 +71,7 @@ export function renderPoiCircles(pois, visible) {
       fillColor: '#3b82f6',
       fillOpacity: 0.15
     }).addTo(mapInstance);
-    circle.bindPopup(`<div><b>${escapeHtml(poi.name)}</b><br>Poloměr: ${poi.radius} m</div>`);
+    circle.bindPopup(`<div><b>${escapeHtml(poi.name)}</b><br>Radius: ${poi.radius} m</div>`);
     poiCircleLayers.push(circle);
   }
 }
