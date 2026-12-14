@@ -25,7 +25,7 @@ import {
   clearRouteLayers,
   updateRoutePhysicalWeights
 } from './map/routeRenderer.js';
-import { setFogVisible, setFogSegments, syncFogCanvas } from './map/fogOfWar.js';
+import { setFogVisible, setFogSegments, syncFogCanvas, requestFogSync } from './map/fogOfWar.js';
 import { updateAnimPhysicalWeights } from './map/animator.js';
 import { initLayoutControls } from './ui/layoutControls.js';
 import {
@@ -53,6 +53,9 @@ import {
 import { initCsvControls, initConfigBackupControls } from './ui/ioControls.js';
 
 let map = null;
+let cachedAnalysis = null;
+let cachedAnalysisPoints = null;
+let cachedAnalysisDropoutMode = null;
 
 function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
@@ -60,13 +63,17 @@ function registerServiceWorker() {
   }
 }
 
-function syncFogIfActive({ toggleVisibility = false } = {}) {
+function syncFogIfActive({ toggleVisibility = false, defer = false } = {}) {
   const isFog = state.display.renderMode === 'fog';
   if (toggleVisibility) {
     setFogVisible(isFog);
   }
   if (isFog && !state.isAnimating) {
-    syncFogCanvas(map, state.display);
+    if (defer) {
+      requestFogSync(map, state.display);
+    } else {
+      syncFogCanvas(map, state.display);
+    }
   }
 }
 
@@ -86,6 +93,9 @@ function resetDataState({ clearFileUi = false } = {}) {
   state.poiLog = [];
   state.phase1Stats = { jumpsRemoved: 0, noiseRemoved: 0, noiseClusters: 0, dropouts: 0 };
   state.dailySummary = {};
+  cachedAnalysis = null;
+  cachedAnalysisPoints = null;
+  cachedAnalysisDropoutMode = null;
 
   clearRouteLayers(map);
   setFogSegments([]);
@@ -160,7 +170,25 @@ function runPhase2({ shouldFitBounds = false } = {}) {
   runPhase3({ shouldFitBounds });
 }
 
-function runPhase3({ shouldFitBounds = false } = {}) {
+function getOrBuildAnalysis() {
+  if (
+    cachedAnalysis &&
+    cachedAnalysisPoints === state.filteredPoints &&
+    cachedAnalysisDropoutMode === state.display.dropoutMode
+  ) {
+    return cachedAnalysis;
+  }
+
+  cachedAnalysis = analyzePointsForRender(
+    state.filteredPoints,
+    state.display.dropoutMode
+  );
+  cachedAnalysisPoints = state.filteredPoints;
+  cachedAnalysisDropoutMode = state.display.dropoutMode;
+  return cachedAnalysis;
+}
+
+function runPhase3({ shouldFitBounds = false, updateStats = true } = {}) {
   if (state.isAnimating) return;
 
   const isFog = state.display.renderMode === 'fog';
@@ -170,17 +198,16 @@ function runPhase3({ shouldFitBounds = false } = {}) {
     clearRouteLayers(map);
     setFogSegments([]);
     if (isFog) syncFogCanvas(map, state.display);
-    const { fromTs, toTs } = getDateFilterRange();
-    const movementStats = computeMovementStats([]);
-    const poiStats = computePoiStats(state.poiLog, state.pois, fromTs, toTs);
-    renderStatsPanel(movementStats, 0, poiStats);
+    if (updateStats) {
+      const { fromTs, toTs } = getDateFilterRange();
+      const movementStats = computeMovementStats([]);
+      const poiStats = computePoiStats(state.poiLog, state.pois, fromTs, toTs);
+      renderStatsPanel(movementStats, 0, poiStats);
+    }
     return;
   }
 
-  const analysis = analyzePointsForRender(
-    state.filteredPoints,
-    state.display.dropoutMode
-  );
+  const analysis = getOrBuildAnalysis();
 
   if (shouldFitBounds) {
     fitMapToPoints(state.filteredPoints);
@@ -198,14 +225,16 @@ function runPhase3({ shouldFitBounds = false } = {}) {
     syncFogCanvas(map, state.display);
   }
 
-  const { fromTs, toTs } = getDateFilterRange();
-  const movementStats = computeMovementStats(state.filteredPoints);
-  const poiStats = computePoiStats(state.poiLog, state.pois, fromTs, toTs);
-  renderStatsPanel(
-    movementStats,
-    state.filteredPoints.length,
-    poiStats
-  );
+  if (updateStats) {
+    const { fromTs, toTs } = getDateFilterRange();
+    const movementStats = computeMovementStats(state.filteredPoints);
+    const poiStats = computePoiStats(state.poiLog, state.pois, fromTs, toTs);
+    renderStatsPanel(
+      movementStats,
+      state.filteredPoints.length,
+      poiStats
+    );
+  }
 }
 
 function loadPointsData(points, fileName, { shouldFitBounds = true } = {}) {
@@ -236,7 +265,7 @@ function init() {
   renderPoiCircles(state.pois, state.uiPrefs.showPoiCircles);
 
   map.on('move', () => {
-    syncFogIfActive();
+    syncFogIfActive({ defer: true });
   });
 
   map.on('zoomend', () => {
@@ -277,7 +306,7 @@ function init() {
     onDisplayChange: (modeChanged = false) => {
       if (modeChanged) ensureAnimationStopped(map, state);
       if (state.rawPoints.length > 0) {
-        runPhase3({ shouldFitBounds: false });
+        runPhase3({ shouldFitBounds: false, updateStats: false });
       } else {
         syncFogIfActive({ toggleVisibility: true });
       }
@@ -307,7 +336,7 @@ function init() {
   });
 
   initAnimationControls(state, map, {
-    onFinish: () => runPhase3({ shouldFitBounds: false })
+    onFinish: () => runPhase3({ shouldFitBounds: false, updateStats: false })
   });
 
   initConfigBackupControls(state, poiCallbacks, {

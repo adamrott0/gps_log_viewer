@@ -13,7 +13,7 @@ export function prepareExportData(rawPoints, params, gpxOptions, dateRange) {
   }
 
   if (gpxOptions.splitDropouts) {
-    pts = markDropouts(pts, params).points;
+    pts = markDropouts(pts, params, true).points;
   }
 
   if (gpxOptions.useFilter && dateRange) {
