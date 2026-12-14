@@ -36,7 +36,7 @@ export function initGpxModal({
     const dateRange = getDateFilterRange();
     lastPrepared = prepareExportData(rawPoints, getParams(), readOptions(), dateRange);
     summaryEl.textContent =
-      `Points: ${lastPrepared.pointCount} | ` +
+      `GPS points: ${lastPrepared.pointCount} | ` +
       `Segments: ${lastPrepared.segmentCount}`;
     confirmBtn.disabled = lastPrepared.pointCount === 0;
   }

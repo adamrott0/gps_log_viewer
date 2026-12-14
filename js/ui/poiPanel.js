@@ -13,7 +13,7 @@ function resetForm() {
   document.getElementById('poiLat').value = '';
   document.getElementById('poiLon').value = '';
   document.getElementById('poiRadius').value = '50';
-  document.getElementById('poiSaveBtn').textContent = 'Add POI';
+  document.getElementById('poiSaveBtn').textContent = 'Add place';
   document.getElementById('poiCancelEditBtn').classList.add('hidden');
 }
 

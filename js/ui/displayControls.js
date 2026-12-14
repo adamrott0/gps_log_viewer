@@ -53,7 +53,7 @@ export function syncDisplayUiState(display) {
 
   colorModeRow.classList.toggle('hidden', isFog);
 
-  baseColorLabel.textContent = isFog ? 'Fog color:' : 'Line color:';
+  baseColorLabel.textContent = isFog ? 'Cover color:' : 'Line color:';
   const colorEditable = isFog || isSolid;
   baseColorInput.disabled = !colorEditable;
   baseColorRow.classList.toggle('disabled-row', !colorEditable);
@@ -62,7 +62,7 @@ export function syncDisplayUiState(display) {
   weightRow.classList.toggle('disabled-row', isPhysical);
   physicalWidthRow.classList.toggle('hidden', !isPhysical);
 
-  opacityLabel.textContent = isFog ? 'Fog opacity (%):' : 'Opacity (%):';
+  opacityLabel.textContent = isFog ? 'Cover opacity (%):' : 'Opacity (%):';
 
   // fog mode ignores dropouts
   dropoutSelect.disabled = isFog;
