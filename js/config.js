@@ -88,7 +88,8 @@ export function createDefaultDisplay() {
 }
 
 export function getActiveDisplay(display) {
-  const modeKey = display.modes && display.modes[display.renderMode]
+  if (!display || !display.modes) return display;
+  const modeKey = display.modes[display.renderMode]
     ? display.renderMode
     : 'track';
   return {

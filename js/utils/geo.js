@@ -23,7 +23,7 @@ export function calcMetersPerPx(lat, zoom) {
 }
 
 export function calcEffectiveLineWeight(display, map) {
-  const d = display.modes ? getActiveDisplay(display) : display;
+  const d = getActiveDisplay(display);
   if (!d.physicalWidth) {
     return d.lineWeight;
   }

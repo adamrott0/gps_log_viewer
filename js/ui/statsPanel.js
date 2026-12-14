@@ -30,7 +30,7 @@ export function renderStatsPanel(movementStats, pointCount, poiStats) {
     row.className = 'row stats-text';
 
     const nameSpan = document.createElement('strong');
-    nameSpan.style.minWidth = '64px';
+    nameSpan.className = 'poi-stat-name';
     nameSpan.textContent = p.name;
 
     const valSpan = document.createElement('span');

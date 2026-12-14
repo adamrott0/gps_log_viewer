@@ -414,3 +414,11 @@ select {
   padding: 4px 2px;
   font-size: 11px;
 }
+
+.flex-1 {
+  flex: 1;
+}
+
+.poi-stat-name {
+  min-width: 64px;
+}

@@ -14,10 +14,6 @@ export function initMap(containerId, initialBaseMap = 'osm') {
   return mapInstance;
 }
 
-export function getMap() {
-  return mapInstance;
-}
-
 export function setBaseMap(mapKey) {
   if (!mapInstance) return;
   const cfg = BASE_MAPS[mapKey] || BASE_MAPS.osm;

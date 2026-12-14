@@ -195,7 +195,7 @@ export function stopAnimation(map, state, invokeFinish = true) {
 }
 
 export function updateAnimPhysicalWeights(map, display) {
-  const d = display.modes ? getActiveDisplay(display) : display;
+  const d = getActiveDisplay(display);
   if (!d.physicalWidth || d.renderMode === 'fog') return;
   const newWeight = calcEffectiveLineWeight(d, map);
   for (let i = 0; i < animLayers.length; i++) {

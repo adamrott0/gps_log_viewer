@@ -25,7 +25,7 @@ export function renderFogSegments(map, segments, display) {
   const canvas = getCanvas();
   if (!canvas || !map) return;
 
-  const d = display.modes ? getActiveDisplay(display) : display;
+  const d = getActiveDisplay(display);
 
   const size = map.getSize();
   if (canvas.width !== size.x || canvas.height !== size.y) {
@@ -73,7 +73,7 @@ export function renderFogSegments(map, segments, display) {
 }
 
 export function syncFogCanvas(map, display) {
-  const d = display.modes ? getActiveDisplay(display) : display;
+  const d = getActiveDisplay(display);
   if (d.renderMode !== 'fog') return;
   renderFogSegments(map, cachedSegments, d);
 }

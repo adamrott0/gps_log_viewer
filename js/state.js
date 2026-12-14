@@ -27,6 +27,5 @@ export const state = {
 
   dailySummary: {},
 
-  isAnimating: false,
-  isPickingPoi: false
+  isAnimating: false
 };

@@ -138,16 +138,12 @@ export function initPoiPanel(state, callbacks) {
   });
 
   pickBtn.addEventListener('click', () => {
-    state.isPickingPoi = true;
     startPoiPicker(
       (lat, lon) => {
-        state.isPickingPoi = false;
         document.getElementById('poiLat').value = lat;
         document.getElementById('poiLon').value = lon;
       },
-      () => {
-        state.isPickingPoi = false;
-      }
+      null
     );
   });
 
