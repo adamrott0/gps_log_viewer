@@ -1,13 +1,44 @@
-import { parseDateTimeInput } from '../utils/format.js';
+import { parseDateTimeInput, formatDayKey, parseDisplayDate, parseDisplayTime } from '../utils/format.js';
+
+const DATE_IDS = ['dateFrom', 'dateTo'];
+const TIME_IDS = ['timeFrom', 'timeTo'];
+
+function readDate(id) {
+  return parseDisplayDate(document.getElementById(id).value) || '';
+}
+
+function readTime(id) {
+  return parseDisplayTime(document.getElementById(id).value) || '';
+}
+
+function setDateText(id, dayKey) {
+  const el = document.getElementById(id);
+  el.value = dayKey ? formatDayKey(dayKey) : '';
+  el.classList.remove('input-invalid');
+}
+
+function setTimeText(id, value) {
+  const el = document.getElementById(id);
+  el.value = value || '';
+  el.classList.remove('input-invalid');
+}
+
+// normalizes typed text to the display format and flags unparseable input
+function normalizeField(el, parse, format) {
+  const raw = el.value.trim();
+  if (!raw) {
+    el.value = '';
+    el.classList.remove('input-invalid');
+    return;
+  }
+  const parsed = parse(raw);
+  el.classList.toggle('input-invalid', !parsed);
+  if (parsed) el.value = format(parsed);
+}
 
 export function getDateFilterRange() {
-  const dateFrom = document.getElementById('dateFrom').value;
-  const timeFrom = document.getElementById('timeFrom').value;
-  const dateTo = document.getElementById('dateTo').value;
-  const timeTo = document.getElementById('timeTo').value;
-
-  const fromTs = parseDateTimeInput(dateFrom, timeFrom, false);
-  const toTs = parseDateTimeInput(dateTo, timeTo, true);
+  const fromTs = parseDateTimeInput(readDate('dateFrom'), readTime('timeFrom'), false);
+  const toTs = parseDateTimeInput(readDate('dateTo'), readTime('timeTo'), true);
 
   return {
     fromTs,
@@ -18,16 +49,16 @@ export function getDateFilterRange() {
 
 export function getRawDateInputValues() {
   return {
-    dateFrom: document.getElementById('dateFrom').value,
-    dateTo: document.getElementById('dateTo').value
+    dateFrom: readDate('dateFrom'),
+    dateTo: readDate('dateTo')
   };
 }
 
 export function setDateRangeInputs(fromDay, toDay) {
-  document.getElementById('dateFrom').value = fromDay || '';
-  document.getElementById('timeFrom').value = '';
-  document.getElementById('dateTo').value = toDay || '';
-  document.getElementById('timeTo').value = '';
+  setDateText('dateFrom', fromDay);
+  setTimeText('timeFrom', '');
+  setDateText('dateTo', toDay);
+  setTimeText('timeTo', '');
 }
 
 export function setFilterToDay(dayKey) {
@@ -38,10 +69,45 @@ export function clearDateFilterInputs() {
   setDateRangeInputs('', '');
 }
 
+function initDatePicker(textId, onFilterChange) {
+  const textEl = document.getElementById(textId);
+  const picker = document.getElementById(`${textId}Picker`);
+
+  const syncPickerValue = () => {
+    picker.value = readDate(textId);
+  };
+  picker.addEventListener('focus', syncPickerValue);
+  picker.addEventListener('click', () => {
+    syncPickerValue();
+    if (typeof picker.showPicker === 'function') {
+      try {
+        picker.showPicker();
+      } catch (e) {
+        // ignore browsers that open the picker natively or block showPicker
+      }
+    }
+  });
+  picker.addEventListener('change', () => {
+    if (!picker.value) return;
+    setDateText(textId, picker.value);
+    onFilterChange();
+  });
+
+  textEl.addEventListener('change', () => {
+    normalizeField(textEl, parseDisplayDate, formatDayKey);
+    onFilterChange();
+  });
+}
+
 export function initFilterControls({ onFilterChange, onStepDay, onPreset }) {
-  const ids = ['dateFrom', 'timeFrom', 'dateTo', 'timeTo'];
-  for (let i = 0; i < ids.length; i++) {
-    document.getElementById(ids[i]).addEventListener('change', () => {
+  for (let i = 0; i < DATE_IDS.length; i++) {
+    initDatePicker(DATE_IDS[i], onFilterChange);
+  }
+
+  for (let i = 0; i < TIME_IDS.length; i++) {
+    const el = document.getElementById(TIME_IDS[i]);
+    el.addEventListener('change', () => {
+      normalizeField(el, parseDisplayTime, v => v);
       onFilterChange();
     });
   }

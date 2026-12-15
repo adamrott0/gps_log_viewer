@@ -104,8 +104,9 @@
         <div class="date-col">
           <div class="field-caption">From:</div>
           <div class="date-inputs">
-            <input type="date" id="dateFrom">
-            <input type="time" id="timeFrom">
+            <input type="text" id="dateFrom" class="date-text" placeholder="d. m. yyyy" autocomplete="off" aria-label="From date">
+            <span class="date-pick-btn" aria-hidden="true">📅<input type="date" id="dateFromPicker" class="date-pick-native" tabindex="-1" aria-label="Pick start date"></span>
+            <input type="text" id="timeFrom" class="time-text" placeholder="HH:MM" inputmode="numeric" autocomplete="off" aria-label="From time">
           </div>
         </div>
       </div>
@@ -113,8 +114,9 @@
         <div class="date-col">
           <div class="field-caption">To:</div>
           <div class="date-inputs">
-            <input type="date" id="dateTo">
-            <input type="time" id="timeTo">
+            <input type="text" id="dateTo" class="date-text" placeholder="d. m. yyyy" autocomplete="off" aria-label="To date">
+            <span class="date-pick-btn" aria-hidden="true">📅<input type="date" id="dateToPicker" class="date-pick-native" tabindex="-1" aria-label="Pick end date"></span>
+            <input type="text" id="timeTo" class="time-text" placeholder="HH:MM" inputmode="numeric" autocomplete="off" aria-label="To time">
           </div>
         </div>
       </div>
