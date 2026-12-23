@@ -94,6 +94,20 @@ export function getActiveDisplay(display) {
   };
 }
 
+export const MAPY_API_KEY = 'nmgtIwgF8n9wvQBCY_VUcsezxDLicjdKbuuxCn7nIDE';
+
+const MAPY_ATTRIBUTION = '<a href="https://api.mapy.com/copyright" target="_blank" rel="noopener">&copy; Seznam.cz, a.s. and others</a>';
+
+function createMapyBaseMap(name, mapset) {
+  return {
+    name,
+    url: `https://api.mapy.com/v1/maptiles/${mapset}/256/{z}/{x}/{y}?apikey=${MAPY_API_KEY}`,
+    maxZoom: 19,
+    attribution: MAPY_ATTRIBUTION,
+    provider: 'mapy'
+  };
+}
+
 export const BASE_MAPS = {
   osm: {
     name: 'OpenStreetMap',
@@ -112,5 +126,8 @@ export const BASE_MAPS = {
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     maxZoom: 18,
     attribution: 'Tiles © Esri'
-  }
+  },
+  mapy_outdoor: createMapyBaseMap('Mapy.com Outdoor', 'outdoor'),
+  mapy_winter: createMapyBaseMap('Mapy.com Winter', 'winter'),
+  mapy_aerial: createMapyBaseMap('Mapy.com Aerial', 'aerial')
 };
