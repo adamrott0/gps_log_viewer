@@ -1,4 +1,4 @@
-const APP_CACHE = 'adikuv-mega-viewer-shell-v8';
+const APP_CACHE = 'adikuv-mega-viewer-shell-v9';
 const TILE_CACHE = 'gps-tracker-tiles-v1';
 const MAX_TILE_ENTRIES = 400;
 
@@ -47,8 +47,17 @@ const TILE_HOSTS = [
   'server.arcgisonline.com'
 ];
 
+const BYPASS_HOSTS = [
+  'api.mapy.com',
+  'api.mapy.cz'
+];
+
 function isTileRequest(url) {
   return TILE_HOSTS.some(host => url.hostname.endsWith(host));
+}
+
+function shouldBypassCache(url) {
+  return BYPASS_HOSTS.some(host => url.hostname === host || url.hostname.endsWith(`.${host}`));
 }
 
 async function trimTileCache() {
@@ -85,6 +94,9 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
+
+  // let browser handle Mapy.com tile/logo requests directly without SW caching
+  if (shouldBypassCache(url)) return;
 
   if (isTileRequest(url)) {
     event.respondWith(

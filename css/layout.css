@@ -121,6 +121,12 @@ body.sidebar-hidden #resizer {
   display: none;
 }
 
+.mapy-logo-control a,
+.mapy-logo-control img {
+  display: block;
+  line-height: 0;
+}
+
 .hidden {
   display: none !important;
 }

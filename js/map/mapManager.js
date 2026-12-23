@@ -3,10 +3,34 @@ import { escapeHtml } from '../utils/format.js';
 
 let mapInstance = null;
 let currentTileLayer = null;
+let mapyLogoControl = null;
 let poiCircleLayers = [];
 let pickerClickHandler = null;
 let pickerKeyHandler = null;
 let pickerCancelCallback = null;
+
+function setMapyLogoVisible(visible) {
+  if (!mapInstance) return;
+  if (visible && !mapyLogoControl) {
+    const LogoControl = L.Control.extend({
+      options: { position: 'bottomleft' },
+      onAdd() {
+        const container = L.DomUtil.create('div', 'mapy-logo-control');
+        const link = L.DomUtil.create('a', '', container);
+        link.href = 'https://mapy.com/';
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.innerHTML = '<img src="https://api.mapy.com/img/api/logo.svg" width="100" alt="Mapy.com">';
+        L.DomEvent.disableClickPropagation(link);
+        return container;
+      }
+    });
+    mapyLogoControl = new LogoControl().addTo(mapInstance);
+  } else if (!visible && mapyLogoControl) {
+    mapInstance.removeControl(mapyLogoControl);
+    mapyLogoControl = null;
+  }
+}
 
 export function initMap(containerId, initialBaseMap = 'osm') {
   mapInstance = L.map(containerId, { preferCanvas: true }).setView([49.8, 15.5], 7);
@@ -24,6 +48,7 @@ export function setBaseMap(mapKey) {
     maxZoom: cfg.maxZoom,
     attribution: cfg.attribution
   }).addTo(mapInstance);
+  setMapyLogoVisible(cfg.provider === 'mapy');
 }
 
 export function fitMapToPoints(points) {
