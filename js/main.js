@@ -4,6 +4,7 @@ import { loadLastCsv, clearLastCsv } from './data/storage.js';
 import { runCleaningPipeline, detectPoiVisits } from './data/cleaner.js';
 import {
   filterByDateRange,
+  computeExploredAreaKm2,
   computeMovementStats,
   computePoiStats,
   computeDailySummary,
@@ -56,6 +57,8 @@ let map = null;
 let cachedAnalysis = null;
 let cachedAnalysisPoints = null;
 let cachedAnalysisDropoutMode = null;
+let cachedExploredArea = 0;
+let cachedExploredPoints = null;
 
 function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
@@ -96,6 +99,8 @@ function resetDataState({ clearFileUi = false } = {}) {
   cachedAnalysis = null;
   cachedAnalysisPoints = null;
   cachedAnalysisDropoutMode = null;
+  cachedExploredArea = 0;
+  cachedExploredPoints = null;
 
   clearRouteLayers(map);
   setFogSegments([]);
@@ -143,6 +148,28 @@ function runPhase1({ shouldFitBounds = false } = {}) {
   runPhase2({ shouldFitBounds });
 }
 
+function getOrComputeExploredArea() {
+  if (cachedExploredPoints === state.filteredPoints) {
+    return cachedExploredArea;
+  }
+  cachedExploredArea = computeExploredAreaKm2(state.filteredPoints);
+  cachedExploredPoints = state.filteredPoints;
+  return cachedExploredArea;
+}
+
+function refreshStatsPanel() {
+  const { fromTs, toTs } = getDateFilterRange();
+  const movementStats = computeMovementStats(state.filteredPoints);
+  const poiStats = computePoiStats(state.poiLog, state.pois, fromTs, toTs);
+  const exploredAreaKm2 = getOrComputeExploredArea();
+  renderStatsPanel(
+    movementStats,
+    state.filteredPoints.length,
+    poiStats,
+    exploredAreaKm2
+  );
+}
+
 function runPoiOnlyRefresh() {
   if (state.postJumpPoints.length === 0) return;
   state.poiLog = detectPoiVisits(
@@ -150,14 +177,7 @@ function runPoiOnlyRefresh() {
     state.pois,
     state.params
   );
-  const { fromTs, toTs } = getDateFilterRange();
-  const movementStats = computeMovementStats(state.filteredPoints);
-  const poiStats = computePoiStats(state.poiLog, state.pois, fromTs, toTs);
-  renderStatsPanel(
-    movementStats,
-    state.filteredPoints.length,
-    poiStats
-  );
+  refreshStatsPanel();
 }
 
 function runPhase2({ shouldFitBounds = false } = {}) {
@@ -199,10 +219,7 @@ function runPhase3({ shouldFitBounds = false, updateStats = true } = {}) {
     setFogSegments([]);
     if (isFog) syncFogCanvas(map, state.display);
     if (updateStats) {
-      const { fromTs, toTs } = getDateFilterRange();
-      const movementStats = computeMovementStats([]);
-      const poiStats = computePoiStats(state.poiLog, state.pois, fromTs, toTs);
-      renderStatsPanel(movementStats, 0, poiStats);
+      refreshStatsPanel();
     }
     return;
   }
@@ -226,14 +243,7 @@ function runPhase3({ shouldFitBounds = false, updateStats = true } = {}) {
   }
 
   if (updateStats) {
-    const { fromTs, toTs } = getDateFilterRange();
-    const movementStats = computeMovementStats(state.filteredPoints);
-    const poiStats = computePoiStats(state.poiLog, state.pois, fromTs, toTs);
-    renderStatsPanel(
-      movementStats,
-      state.filteredPoints.length,
-      poiStats
-    );
+    refreshStatsPanel();
   }
 }
 
