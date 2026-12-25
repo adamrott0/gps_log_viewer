@@ -1,9 +1,10 @@
 import { saveUiPrefs } from '../data/settingsStore.js';
 import { formatDayKey } from '../utils/format.js';
 
-export function renderStatsPanel(movementStats, pointCount, poiStats) {
+export function renderStatsPanel(movementStats, pointCount, poiStats, exploredAreaKm2 = 0) {
   document.getElementById('statsSection').classList.remove('hidden');
 
+  document.getElementById('exploredArea').textContent = exploredAreaKm2.toFixed(2);
   document.getElementById('totalDistance').textContent = movementStats.totalDist.toFixed(2);
   document.getElementById('distWalk').textContent = movementStats.distWalk.toFixed(1);
   document.getElementById('timeWalk').textContent = movementStats.timeWalk.toFixed(1);

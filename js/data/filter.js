@@ -1,6 +1,12 @@
 import { haversineKm } from '../utils/geo.js';
 import { toLocalDayKey } from '../utils/format.js';
-import { SPEED_LIMITS, RENDER_LIMITS } from '../config.js';
+import { SPEED_LIMITS, RENDER_LIMITS, DEFAULT_DISPLAY } from '../config.js';
+
+const EARTH_RADIUS_M = 6371000;
+const DEG_TO_RAD = Math.PI / 180;
+const METERS_PER_DEG_LAT = EARTH_RADIUS_M * DEG_TO_RAD;
+const DEFAULT_EXPLORED_WIDTH_M = DEFAULT_DISPLAY.modes.fog.physicalWidthMeters;
+const DEFAULT_EXPLORED_CELL_M = 25;
 
 export function filterByDateRange(points, fromTs, toTs) {
   if (!fromTs && !toTs) return points.slice();
@@ -9,6 +15,197 @@ export function filterByDateRange(points, fromTs, toTs) {
     if (toTs && pt.ts > toTs) return false;
     return true;
   });
+}
+
+// equal-area sinusoidal grid + exact capsule scanline rasterization (skips dropouts)
+export function computeExploredAreaKm2(
+  points,
+  widthMeters = DEFAULT_EXPLORED_WIDTH_M,
+  cellMeters = DEFAULT_EXPLORED_CELL_M
+) {
+  if (!points || points.length === 0) return 0;
+
+  const radiusM = Math.max(1, widthMeters / 2);
+  const s = Math.max(5, cellMeters);
+  const r2 = radiusM * radiusM;
+  const minStepSq = (s * 0.25) * (s * 0.25);
+
+  const rowBias = Math.ceil((Math.PI * 0.5 * EARTH_RADIUS_M + radiusM) / s) + 16;
+  const colStride = Math.ceil((2 * Math.PI * EARTH_RADIUS_M) / s) + 16;
+  const visited = new Set();
+
+  function markRowSpan(row, xMin, xMax, colsInRow) {
+    const cMin = Math.ceil(xMin / s - 0.5);
+    const cMax = Math.floor(xMax / s - 0.5);
+    if (cMin > cMax) return;
+    const rowBase = (row + rowBias) * colStride;
+    for (let c = cMin; c <= cMax; c++) {
+      let wc = c % colsInRow;
+      if (wc < 0) wc += colsInRow;
+      visited.add(rowBase + wc);
+    }
+  }
+
+  function stampDisk(lat, lon) {
+    const y0 = lat * METERS_PER_DEG_LAT;
+    const rMin = Math.floor((y0 - radiusM) / s);
+    const rMax = Math.floor((y0 + radiusM) / s);
+
+    for (let row = rMin; row <= rMax; row++) {
+      const yc = (row + 0.5) * s;
+      const dy = yc - y0;
+      const rem = r2 - dy * dy;
+      if (rem < 0) continue;
+
+      const latRad = yc / EARTH_RADIUS_M;
+      if (Math.abs(latRad) >= Math.PI * 0.5) continue;
+      const cosRow = Math.cos(latRad);
+      if (cosRow <= 1e-6) {
+        visited.add((row + rowBias) * colStride);
+        continue;
+      }
+
+      const xScale = METERS_PER_DEG_LAT * cosRow;
+      const colsInRow = Math.max(1, Math.round((360 * xScale) / s));
+      const x0 = lon * xScale;
+      const halfX = Math.sqrt(rem);
+      markRowSpan(row, x0 - halfX, x0 + halfX, colsInRow);
+    }
+  }
+
+  function stampCapsule(lat1, lon1, lat2, lon2) {
+    let dLon = lon2 - lon1;
+    if (dLon > 180) dLon -= 360;
+    else if (dLon < -180) dLon += 360;
+    const lon2u = lon1 + dLon;
+
+    const y1 = lat1 * METERS_PER_DEG_LAT;
+    const y2 = lat2 * METERS_PER_DEG_LAT;
+    const dySeg = y2 - y1;
+
+    const rMin = Math.floor((Math.min(y1, y2) - radiusM) / s);
+    const rMax = Math.floor((Math.max(y1, y2) + radiusM) / s);
+
+    for (let row = rMin; row <= rMax; row++) {
+      const yc = (row + 0.5) * s;
+      const latRad = yc / EARTH_RADIUS_M;
+      if (Math.abs(latRad) >= Math.PI * 0.5) continue;
+      const cosRow = Math.cos(latRad);
+      if (cosRow <= 1e-6) {
+        visited.add((row + rowBias) * colStride);
+        continue;
+      }
+
+      const xScale = METERS_PER_DEG_LAT * cosRow;
+      const colsInRow = Math.max(1, Math.round((360 * xScale) / s));
+      const x1 = lon1 * xScale;
+      const x2 = lon2u * xScale;
+      const dxSeg = x2 - x1;
+      const len2 = dxSeg * dxSeg + dySeg * dySeg;
+
+      let minX = Infinity;
+      let maxX = -Infinity;
+
+      const d1 = yc - y1;
+      const rem1 = r2 - d1 * d1;
+      if (rem1 >= 0) {
+        const h1 = Math.sqrt(rem1);
+        if (x1 - h1 < minX) minX = x1 - h1;
+        if (x1 + h1 > maxX) maxX = x1 + h1;
+      }
+
+      const d2 = yc - y2;
+      const rem2 = r2 - d2 * d2;
+      if (rem2 >= 0) {
+        const h2 = Math.sqrt(rem2);
+        if (x2 - h2 < minX) minX = x2 - h2;
+        if (x2 + h2 > maxX) maxX = x2 + h2;
+      }
+
+      if (len2 > 1e-9) {
+        if (Math.abs(dySeg) <= 1e-9) {
+          if (rem1 >= 0) {
+            const sxMin = Math.min(x1, x2);
+            const sxMax = Math.max(x1, x2);
+            if (sxMin < minX) minX = sxMin;
+            if (sxMax > maxX) maxX = sxMax;
+          }
+        } else {
+          const len = Math.sqrt(len2);
+          const xCenter = x1 + (d1 * dxSeg) / dySeg;
+          const halfW = (radiusM * len) / Math.abs(dySeg);
+          let sxMin = xCenter - halfW;
+          let sxMax = xCenter + halfW;
+
+          if (Math.abs(dxSeg) <= 1e-9) {
+            const t = d1 / dySeg;
+            if (t < 0 || t > 1) {
+              sxMin = Infinity;
+              sxMax = -Infinity;
+            }
+          } else {
+            const b0 = x1 - (d1 * dySeg) / dxSeg;
+            const b1 = x1 + (len2 - d1 * dySeg) / dxSeg;
+            const tMin = Math.min(b0, b1);
+            const tMax = Math.max(b0, b1);
+            if (tMin > sxMin) sxMin = tMin;
+            if (tMax < sxMax) sxMax = tMax;
+          }
+
+          if (sxMin <= sxMax) {
+            if (sxMin < minX) minX = sxMin;
+            if (sxMax > maxX) maxX = sxMax;
+          }
+        }
+      }
+
+      if (minX <= maxX) {
+        markRowSpan(row, minX, maxX, colsInRow);
+      }
+    }
+  }
+
+  let anchorLat = points[0].lat;
+  let anchorLon = points[0].lon;
+  let segHasMoved = false;
+  stampDisk(anchorLat, anchorLon);
+
+  for (let i = 1; i < points.length; i++) {
+    const pt = points[i];
+    if (pt.isDropout) {
+      if (segHasMoved) {
+        const prev = points[i - 1];
+        stampCapsule(anchorLat, anchorLon, prev.lat, prev.lon);
+      }
+      anchorLat = pt.lat;
+      anchorLon = pt.lon;
+      segHasMoved = false;
+      stampDisk(anchorLat, anchorLon);
+      continue;
+    }
+
+    const dLatM = (pt.lat - anchorLat) * METERS_PER_DEG_LAT;
+    let dLonDeg = pt.lon - anchorLon;
+    if (dLonDeg > 180) dLonDeg -= 360;
+    else if (dLonDeg < -180) dLonDeg += 360;
+    const dLonM = dLonDeg * METERS_PER_DEG_LAT * Math.cos(anchorLat * DEG_TO_RAD);
+
+    if (dLatM * dLatM + dLonM * dLonM >= minStepSq) {
+      stampCapsule(anchorLat, anchorLon, pt.lat, pt.lon);
+      anchorLat = pt.lat;
+      anchorLon = pt.lon;
+      segHasMoved = false;
+    } else {
+      segHasMoved = true;
+    }
+  }
+
+  if (segHasMoved) {
+    const last = points[points.length - 1];
+    stampCapsule(anchorLat, anchorLon, last.lat, last.lon);
+  }
+
+  return (visited.size * s * s) / 1e6;
 }
 
 export function computeMovementStats(points) {
