@@ -85,10 +85,12 @@ function buildDayPopupHtml(dayKey, dailySummary) {
   const label = formatDayKey(dayKey);
   if (!st) return `<b>Date:</b> ${label}`;
   const avg = st.durationMs > 0 ? (st.distance / (st.durationMs / 3600000)).toFixed(1) : '0.0';
+  const newArea = (st.newAreaKm2 || 0).toFixed(2);
   return (
     `<div>` +
     `<b>Date:</b> ${label}<br>` +
     `<b>Distance:</b> ${st.distance.toFixed(2)} km<br>` +
+    `<b>New area:</b> ${newArea} km²<br>` +
     `<b>Points:</b> ${st.points}<br>` +
     `<b>Avg speed:</b> ${avg} km/h` +
     `</div>`

@@ -4,7 +4,7 @@ import { loadLastCsv, clearLastCsv } from './data/storage.js';
 import { runCleaningPipeline, detectPoiVisits } from './data/cleaner.js';
 import {
   filterByDateRange,
-  computeExploredAreaKm2,
+  computeExploredProgress,
   computeMovementStats,
   computePoiStats,
   computeDailySummary,
@@ -46,6 +46,7 @@ import {
   initDaysListControls
 } from './ui/statsPanel.js';
 import { initGpxModal } from './ui/gpxModal.js';
+import { initExploredChartModal } from './ui/exploredChartModal.js';
 import {
   updateAnimStatsUi,
   ensureAnimationStopped,
@@ -53,11 +54,14 @@ import {
 } from './ui/animControls.js';
 import { initCsvControls, initConfigBackupControls } from './ui/ioControls.js';
 
+const EMPTY_EXPLORED = { totalKm2: 0, daily: [], byDay: {} };
+
 let map = null;
 let cachedAnalysis = null;
 let cachedAnalysisPoints = null;
 let cachedAnalysisDropoutMode = null;
-let cachedExploredArea = 0;
+let cachedAllExplored = null;
+let cachedExploredProgress = EMPTY_EXPLORED;
 let cachedExploredPoints = null;
 
 function registerServiceWorker() {
@@ -99,7 +103,8 @@ function resetDataState({ clearFileUi = false } = {}) {
   cachedAnalysis = null;
   cachedAnalysisPoints = null;
   cachedAnalysisDropoutMode = null;
-  cachedExploredArea = 0;
+  cachedAllExplored = null;
+  cachedExploredProgress = EMPTY_EXPLORED;
   cachedExploredPoints = null;
 
   clearRouteLayers(map);
@@ -143,30 +148,49 @@ function runPhase1({ shouldFitBounds = false } = {}) {
   state.phase1Stats = res.stats;
   state.dailySummary = computeDailySummary(state.cleanPoints);
 
+  cachedAllExplored = computeExploredProgress(state.cleanPoints);
+  const dayKeys = Object.keys(state.dailySummary);
+  for (let i = 0; i < dayKeys.length; i++) {
+    const key = dayKeys[i];
+    const exp = cachedAllExplored.byDay[key];
+    state.dailySummary[key].newAreaKm2 = exp ? exp.newAreaKm2 : 0;
+  }
+
   renderDebugInfo(state.phase1Stats);
   renderDaysList(state.dailySummary, handleDaySelect);
   runPhase2({ shouldFitBounds });
 }
 
-function getOrComputeExploredArea() {
+function getOrComputeExploredProgress() {
   if (cachedExploredPoints === state.filteredPoints) {
-    return cachedExploredArea;
+    return cachedExploredProgress;
   }
-  cachedExploredArea = computeExploredAreaKm2(state.filteredPoints);
+  if (state.filteredPoints.length === 0) {
+    cachedExploredProgress = EMPTY_EXPLORED;
+    cachedExploredPoints = state.filteredPoints;
+    return cachedExploredProgress;
+  }
+  const { hasFilter } = getDateFilterRange();
+  if (!hasFilter && cachedAllExplored && state.filteredPoints.length === state.cleanPoints.length) {
+    cachedExploredProgress = cachedAllExplored;
+    cachedExploredPoints = state.filteredPoints;
+    return cachedExploredProgress;
+  }
+  cachedExploredProgress = computeExploredProgress(state.filteredPoints);
   cachedExploredPoints = state.filteredPoints;
-  return cachedExploredArea;
+  return cachedExploredProgress;
 }
 
 function refreshStatsPanel() {
   const { fromTs, toTs } = getDateFilterRange();
   const movementStats = computeMovementStats(state.filteredPoints);
   const poiStats = computePoiStats(state.poiLog, state.pois, fromTs, toTs);
-  const exploredAreaKm2 = getOrComputeExploredArea();
+  const exploredProgress = getOrComputeExploredProgress();
   renderStatsPanel(
     movementStats,
     state.filteredPoints.length,
     poiStats,
-    exploredAreaKm2
+    exploredProgress.totalKm2
   );
 }
 
@@ -366,6 +390,11 @@ function init() {
     getCleaningOptions: () => state.cleaningOptions,
     getDropoutMode: () => state.display.dropoutMode,
     getDateFilterRange
+  });
+
+  initExploredChartModal({
+    getExploredProgress: () => getOrComputeExploredProgress(),
+    onSelectDay: handleDaySelect
   });
 
   if (state.display.renderMode === 'fog') {

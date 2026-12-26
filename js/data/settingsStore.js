@@ -163,7 +163,7 @@ export function sanitizeUiPrefs(raw, base = DEFAULT_UI_PREFS) {
     dayListCount: raw.dayListCount === '10' || raw.dayListCount === 'all'
       ? raw.dayListCount
       : fallback.dayListCount,
-    dayListSort: raw.dayListSort === 'dist' || raw.dayListSort === 'date'
+    dayListSort: raw.dayListSort === 'dist' || raw.dayListSort === 'date' || raw.dayListSort === 'explored'
       ? raw.dayListSort
       : fallback.dayListSort,
     animDuration: Number.isFinite(animDuration) && animDuration >= 1

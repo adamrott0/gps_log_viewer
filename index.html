@@ -194,7 +194,10 @@
 
     <details class="section hidden" id="statsSection" open>
       <summary>Statistics</summary>
-      <p class="stats-text stats-total">Area explored: <strong id="exploredArea">0.00</strong> km²</p>
+      <div class="row stats-explored-row">
+        <p class="stats-text stats-total">Area explored: <strong id="exploredArea">0.00</strong> km²</p>
+        <button id="openExploredChartBtn" class="btn btn-sm" type="button">Graph</button>
+      </div>
 
       <p class="stats-text stats-total stats-divider">Total distance: <strong id="totalDistance">0.00</strong> km</p>
 
@@ -217,6 +220,7 @@
         </select>
         <select id="dayListSort" class="compact-select">
           <option value="dist">Longest distance</option>
+          <option value="explored">Most new area</option>
           <option value="date">Newest first</option>
         </select>
       </div>
@@ -309,6 +313,28 @@
     <div class="modal-actions">
       <button id="gpxCancelBtn" class="btn btn-sm" type="button">Cancel</button>
       <button id="gpxConfirmBtn" class="btn btn-sm btn-primary" type="button">Download GPX</button>
+    </div>
+  </dialog>
+
+  <dialog id="exploredChartModal" class="modal-dialog modal-dialog-wide">
+    <h3 class="modal-title">Area Explored</h3>
+    <div class="modal-body">
+      <div id="exploredChartSummary" class="modal-summary"></div>
+      <div class="chart-hover-row">
+        <span id="exploredChartHoverText"></span>
+        <button id="exploredChartSelectDayBtn" class="btn btn-sm hidden" type="button">Show on map</button>
+      </div>
+      <div class="chart-block">
+        <div class="chart-caption">New area per day (km²)</div>
+        <svg id="exploredDailyChart" class="chart-svg" viewBox="0 0 600 185"></svg>
+      </div>
+      <div class="chart-block">
+        <div class="chart-caption">Cumulative explored area (km²)</div>
+        <svg id="exploredCumulativeChart" class="chart-svg" viewBox="0 0 600 185"></svg>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button id="exploredChartCloseBtn" class="btn btn-sm" type="button">Close</button>
     </div>
   </dialog>
 

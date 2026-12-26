@@ -18,17 +18,20 @@ export function filterByDateRange(points, fromTs, toTs) {
 }
 
 // equal-area sinusoidal grid + exact capsule scanline rasterization (skips dropouts)
-export function computeExploredAreaKm2(
+export function computeExploredProgress(
   points,
   widthMeters = DEFAULT_EXPLORED_WIDTH_M,
   cellMeters = DEFAULT_EXPLORED_CELL_M
 ) {
-  if (!points || points.length === 0) return 0;
+  if (!points || points.length === 0) {
+    return { totalKm2: 0, daily: [], byDay: {} };
+  }
 
   const radiusM = Math.max(1, widthMeters / 2);
   const s = Math.max(5, cellMeters);
   const r2 = radiusM * radiusM;
   const minStepSq = (s * 0.25) * (s * 0.25);
+  const cellAreaKm2 = (s * s) / 1e6;
 
   const rowBias = Math.ceil((Math.PI * 0.5 * EARTH_RADIUS_M + radiusM) / s) + 16;
   const colStride = Math.ceil((2 * Math.PI * EARTH_RADIUS_M) / s) + 16;
@@ -165,6 +168,25 @@ export function computeExploredAreaKm2(
     }
   }
 
+  const daily = [];
+  const byDay = {};
+  let currentDay = points[0].dayKey;
+  let dayStartCells = 0;
+
+  function recordDay(dayKey) {
+    const newKm2 = (visited.size - dayStartCells) * cellAreaKm2;
+    const cumKm2 = visited.size * cellAreaKm2;
+    if (byDay[dayKey]) {
+      byDay[dayKey].newAreaKm2 += newKm2;
+      byDay[dayKey].cumulativeAreaKm2 = cumKm2;
+    } else {
+      const entry = { dayKey, newAreaKm2: newKm2, cumulativeAreaKm2: cumKm2 };
+      byDay[dayKey] = entry;
+      daily.push(entry);
+    }
+    dayStartCells = visited.size;
+  }
+
   let anchorLat = points[0].lat;
   let anchorLon = points[0].lon;
   let segHasMoved = false;
@@ -172,6 +194,19 @@ export function computeExploredAreaKm2(
 
   for (let i = 1; i < points.length; i++) {
     const pt = points[i];
+
+    if (pt.dayKey !== currentDay) {
+      if (segHasMoved) {
+        const prev = points[i - 1];
+        stampCapsule(anchorLat, anchorLon, prev.lat, prev.lon);
+        anchorLat = prev.lat;
+        anchorLon = prev.lon;
+        segHasMoved = false;
+      }
+      recordDay(currentDay);
+      currentDay = pt.dayKey;
+    }
+
     if (pt.isDropout) {
       if (segHasMoved) {
         const prev = points[i - 1];
@@ -204,8 +239,21 @@ export function computeExploredAreaKm2(
     const last = points[points.length - 1];
     stampCapsule(anchorLat, anchorLon, last.lat, last.lon);
   }
+  recordDay(currentDay);
 
-  return (visited.size * s * s) / 1e6;
+  return {
+    totalKm2: visited.size * cellAreaKm2,
+    daily,
+    byDay
+  };
+}
+
+export function computeExploredAreaKm2(
+  points,
+  widthMeters = DEFAULT_EXPLORED_WIDTH_M,
+  cellMeters = DEFAULT_EXPLORED_CELL_M
+) {
+  return computeExploredProgress(points, widthMeters, cellMeters).totalKm2;
 }
 
 export function computeMovementStats(points) {

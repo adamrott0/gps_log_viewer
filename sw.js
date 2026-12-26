@@ -1,4 +1,4 @@
-const APP_CACHE = 'adikuv-mega-viewer-shell-v10';
+const APP_CACHE = 'adikuv-mega-viewer-shell-v11';
 
 const CDN_ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
@@ -38,6 +38,7 @@ const APP_ASSETS = [
   './js/ui/poiPanel.js',
   './js/ui/statsPanel.js',
   './js/ui/gpxModal.js',
+  './js/ui/exploredChartModal.js',
   './js/ui/animControls.js',
   './js/ui/ioControls.js',
   ...CDN_ASSETS
