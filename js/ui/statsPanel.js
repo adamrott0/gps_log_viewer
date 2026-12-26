@@ -55,6 +55,8 @@ export function renderDaysList(dailySummary, onSelectDay) {
   const sortMode = document.getElementById('dayListSort').value;
   if (sortMode === 'dist') {
     entries.sort((a, b) => b.distance - a.distance);
+  } else if (sortMode === 'explored') {
+    entries.sort((a, b) => ((b.newAreaKm2 || 0) - (a.newAreaKm2 || 0)) || (b.distance - a.distance));
   } else {
     entries.sort((a, b) => b.dayKey.localeCompare(a.dayKey));
   }
@@ -81,13 +83,20 @@ export function renderDaysList(dailySummary, onSelectDay) {
 
     const right = document.createElement('span');
     right.className = 'day-meta';
-    const distStrong = document.createElement('strong');
-    distStrong.textContent = `${item.distance.toFixed(1)} km `;
-    const avgSpan = document.createElement('span');
-    avgSpan.className = 'day-avg';
-    avgSpan.textContent = `(${avg} km/h)`;
-    right.appendChild(distStrong);
-    right.appendChild(avgSpan);
+    const primaryEl = document.createElement('strong');
+    const secondaryEl = document.createElement('span');
+    secondaryEl.className = 'day-avg';
+
+    if (sortMode === 'explored') {
+      primaryEl.textContent = `${(item.newAreaKm2 || 0).toFixed(2)} km² `;
+      secondaryEl.textContent = `(${item.distance.toFixed(1)} km)`;
+    } else {
+      primaryEl.textContent = `${item.distance.toFixed(1)} km `;
+      secondaryEl.textContent = `(${avg} km/h)`;
+    }
+
+    right.appendChild(primaryEl);
+    right.appendChild(secondaryEl);
 
     div.appendChild(left);
     div.appendChild(right);
@@ -102,7 +111,7 @@ export function syncDaysListControls(uiPrefs) {
   if (uiPrefs.dayListCount === '10' || uiPrefs.dayListCount === 'all') {
     countSelect.value = uiPrefs.dayListCount;
   }
-  if (uiPrefs.dayListSort === 'dist' || uiPrefs.dayListSort === 'date') {
+  if (uiPrefs.dayListSort === 'dist' || uiPrefs.dayListSort === 'date' || uiPrefs.dayListSort === 'explored') {
     sortSelect.value = uiPrefs.dayListSort;
   }
 }
