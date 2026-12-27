@@ -14,6 +14,8 @@ function populateBaseMaps(selectEl, activeKey) {
   selectEl.value = activeKey;
 }
 
+let lastHasFromFilter = false;
+
 function writeDisplayToInputs(display) {
   document.getElementById('baseMapSelect').value = display.baseMap;
   document.getElementById('dropoutMode').value = display.dropoutMode;
@@ -32,6 +34,13 @@ function writeDisplayToInputs(display) {
   document.getElementById('lineOpacityVal').textContent = String(active.lineOpacity);
   document.getElementById('physicalWidthToggle').checked = Boolean(active.physicalWidth);
   document.getElementById('physicalWidthMeters').value = active.physicalWidthMeters;
+
+  const fogMode = display.modes && display.modes.fog ? display.modes.fog : active;
+  document.getElementById('exploredStyle').value = fogMode.exploredStyle || 'clear';
+  document.getElementById('highlightColor').value = fogMode.highlightColor || '#ff6b00';
+  const tintVal = fogMode.tintOpacity !== undefined ? fogMode.tintOpacity : 35;
+  document.getElementById('tintOpacity').value = tintVal;
+  document.getElementById('tintOpacityVal').textContent = String(tintVal);
 }
 
 export function syncDisplayUiState(display) {
@@ -39,19 +48,30 @@ export function syncDisplayUiState(display) {
   const isFog = active.renderMode === 'fog';
   const isSolid = active.colorMode === 'solid';
   const isPhysical = active.physicalWidth;
+  const exploredStyle = active.exploredStyle || 'clear';
+  const isHighlightNew = isFog && exploredStyle === 'highlightNew';
+  const showTintOpacity = isFog && (exploredStyle === 'time' || exploredStyle === 'highlightNew');
 
   const colorModeRow = document.getElementById('colorModeRow');
+  const exploredStyleRow = document.getElementById('exploredStyleRow');
+  const exploredHighlightHint = document.getElementById('exploredHighlightHint');
   const baseColorRow = document.getElementById('baseColorRow');
   const baseColorLabel = document.getElementById('baseColorLabel');
   const baseColorInput = document.getElementById('baseColor');
+  const highlightColorRow = document.getElementById('highlightColorRow');
   const weightRow = document.getElementById('weightRow');
   const weightInput = document.getElementById('lineWeight');
   const opacityLabel = document.getElementById('lineOpacityLabel');
+  const tintOpacityRow = document.getElementById('tintOpacityRow');
   const physicalWidthRow = document.getElementById('physicalWidthRow');
   const dropoutRow = document.getElementById('dropoutRow');
   const dropoutSelect = document.getElementById('dropoutMode');
 
   colorModeRow.classList.toggle('hidden', isFog);
+  exploredStyleRow.classList.toggle('hidden', !isFog);
+  exploredHighlightHint.classList.toggle('hidden', !isHighlightNew || lastHasFromFilter);
+  highlightColorRow.classList.toggle('hidden', !isHighlightNew);
+  tintOpacityRow.classList.toggle('hidden', !showTintOpacity);
 
   baseColorLabel.textContent = isFog ? 'Cover color:' : 'Line color:';
   const colorEditable = isFog || isSolid;
@@ -67,6 +87,11 @@ export function syncDisplayUiState(display) {
   // fog mode ignores dropouts
   dropoutSelect.disabled = isFog;
   dropoutRow.classList.toggle('disabled-row', isFog);
+}
+
+export function syncExploredFilterHint(display, hasFromFilter) {
+  lastHasFromFilter = Boolean(hasFromFilter);
+  syncDisplayUiState(display);
 }
 
 export function syncDisplayControls(display) {
@@ -157,12 +182,27 @@ export function initDisplayControls(display, { onBaseMapChange, onDisplayChange 
     onDisplayChange(false);
   });
 
+  document.getElementById('exploredStyle').addEventListener('change', e => {
+    cancelLiveRaf();
+    display.modes.fog.exploredStyle = e.target.value;
+    flushSaveDisplay();
+    syncDisplayUiState(display);
+    onDisplayChange(false);
+  });
+
   const baseColorInput = document.getElementById('baseColor');
   baseColorInput.addEventListener('input', e => {
     currentMode().baseColor = e.target.value;
     scheduleLiveDisplayChange();
   });
   baseColorInput.addEventListener('change', commitLiveDisplayControl);
+
+  const highlightColorInput = document.getElementById('highlightColor');
+  highlightColorInput.addEventListener('input', e => {
+    display.modes.fog.highlightColor = e.target.value;
+    scheduleLiveDisplayChange();
+  });
+  highlightColorInput.addEventListener('change', commitLiveDisplayControl);
 
   const lineWeightInput = document.getElementById('lineWeight');
   lineWeightInput.addEventListener('input', e => {
@@ -181,6 +221,15 @@ export function initDisplayControls(display, { onBaseMapChange, onDisplayChange 
     scheduleLiveDisplayChange();
   });
   lineOpacityInput.addEventListener('change', commitLiveDisplayControl);
+
+  const tintOpacityInput = document.getElementById('tintOpacity');
+  tintOpacityInput.addEventListener('input', e => {
+    const val = parseInt(e.target.value, 10) || 35;
+    display.modes.fog.tintOpacity = val;
+    document.getElementById('tintOpacityVal').textContent = String(val);
+    scheduleLiveDisplayChange();
+  });
+  tintOpacityInput.addEventListener('change', commitLiveDisplayControl);
 
   document.getElementById('physicalWidthToggle').addEventListener('change', e => {
     cancelLiveRaf();

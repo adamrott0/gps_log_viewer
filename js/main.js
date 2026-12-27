@@ -22,11 +22,12 @@ import {
 } from './map/mapManager.js';
 import {
   analyzePointsForRender,
+  buildFogDaySegments,
   renderMapLayers,
   clearRouteLayers,
   updateRoutePhysicalWeights
 } from './map/routeRenderer.js';
-import { setFogVisible, setFogSegments, syncFogCanvas, requestFogSync } from './map/fogOfWar.js';
+import { setFogVisible, setFogSegments, setFogPriorContext, syncFogCanvas, requestFogSync } from './map/fogOfWar.js';
 import { updateAnimPhysicalWeights } from './map/animator.js';
 import { initLayoutControls } from './ui/layoutControls.js';
 import {
@@ -37,7 +38,7 @@ import {
   setFilterToDay,
   clearDateFilterInputs
 } from './ui/filterControls.js';
-import { initDisplayControls } from './ui/displayControls.js';
+import { initDisplayControls, syncExploredFilterHint } from './ui/displayControls.js';
 import { initParamsControls, renderDebugInfo } from './ui/paramsControls.js';
 import { initPoiPanel } from './ui/poiPanel.js';
 import {
@@ -63,6 +64,8 @@ let cachedAnalysisDropoutMode = null;
 let cachedAllExplored = null;
 let cachedExploredProgress = EMPTY_EXPLORED;
 let cachedExploredPoints = null;
+let cachedPriorCleanPoints = null;
+let cachedPriorFromTs = undefined;
 
 function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
@@ -106,9 +109,13 @@ function resetDataState({ clearFileUi = false } = {}) {
   cachedAllExplored = null;
   cachedExploredProgress = EMPTY_EXPLORED;
   cachedExploredPoints = null;
+  cachedPriorCleanPoints = null;
+  cachedPriorFromTs = undefined;
 
   clearRouteLayers(map);
   setFogSegments([]);
+  setFogPriorContext([], false);
+  syncExploredFilterHint(state.display, false);
   syncFogIfActive();
 
   document.getElementById('statsSection').classList.add('hidden');
@@ -204,12 +211,33 @@ function runPoiOnlyRefresh() {
   refreshStatsPanel();
 }
 
+function updatePriorFogContext(fromTs) {
+  const hasFrom = Boolean(fromTs);
+  syncExploredFilterHint(state.display, hasFrom);
+  if (cachedPriorCleanPoints === state.cleanPoints && cachedPriorFromTs === fromTs) {
+    return;
+  }
+  cachedPriorCleanPoints = state.cleanPoints;
+  cachedPriorFromTs = fromTs;
+
+  if (!hasFrom) {
+    setFogPriorContext([], false);
+    return;
+  }
+  const priorPts = state.cleanPoints.filter(pt => pt.ts < fromTs);
+  setFogPriorContext(buildFogDaySegments(priorPts), true);
+}
+
 function runPhase2({ shouldFitBounds = false } = {}) {
-  if (state.cleanPoints.length === 0) return;
+  const { fromTs, toTs } = getDateFilterRange();
+  if (state.cleanPoints.length === 0) {
+    syncExploredFilterHint(state.display, Boolean(fromTs));
+    return;
+  }
   ensureAnimationStopped(map, state);
 
-  const { fromTs, toTs } = getDateFilterRange();
   state.filteredPoints = filterByDateRange(state.cleanPoints, fromTs, toTs);
+  updatePriorFogContext(fromTs);
   updateAnimStatsUi(state.filteredPoints);
   runPhase3({ shouldFitBounds });
 }

@@ -63,7 +63,10 @@ export const DEFAULT_DISPLAY = {
       lineWeight: 16,
       lineOpacity: 75,
       physicalWidth: true,
-      physicalWidthMeters: 200
+      physicalWidthMeters: 200,
+      exploredStyle: 'clear',
+      tintOpacity: 35,
+      highlightColor: '#ff6b00'
     }
   }
 };
