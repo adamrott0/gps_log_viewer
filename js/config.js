@@ -17,7 +17,8 @@ export const DEFAULT_CLEANING_OPTIONS = {
 
 export const DEFAULT_UI_PREFS = {
   dayListCount: '10',
-  dayListSort: 'dist',
+  dayListMetric: 'dist',
+  dayListSort: 'highest',
   animDuration: 10,
   animFadingSnake: false,
   animSnakeHours: 5,
