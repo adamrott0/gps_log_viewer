@@ -234,16 +234,19 @@
 
     <details class="section" open>
       <summary>Active Days</summary>
+      <div class="mode-toggle mode-toggle-sm mt-4" id="dayMetricToggle" role="group">
+        <button type="button" class="mode-btn active" data-value="dist">Distance</button>
+        <button type="button" class="mode-btn" data-value="explored">New area</button>
+      </div>
       <div class="row mt-4">
-        <select id="dayListCount" class="compact-select">
-          <option value="10">Top 10 days</option>
-          <option value="all">All days</option>
-        </select>
-        <select id="dayListSort" class="compact-select">
-          <option value="dist">Longest distance</option>
-          <option value="explored">Most new area</option>
-          <option value="date">Newest first</option>
-        </select>
+        <div class="mode-toggle mode-toggle-sm flex-1" id="daySortToggle" role="group">
+          <button type="button" class="mode-btn active" data-value="highest">Highest</button>
+          <button type="button" class="mode-btn" data-value="newest">Newest</button>
+        </div>
+        <div class="mode-toggle mode-toggle-sm day-count-toggle" id="dayCountToggle" role="group">
+          <button type="button" class="mode-btn active" data-value="10">Top 10</button>
+          <button type="button" class="mode-btn" data-value="all">All</button>
+        </div>
       </div>
       <div id="daysListContainer" class="scroll-list mt-6"><i>No data yet</i></div>
     </details>

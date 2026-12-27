@@ -437,6 +437,21 @@ select {
   font-weight: 600;
 }
 
+.mode-toggle-sm {
+  margin: 0;
+  gap: 2px;
+}
+
+.mode-toggle-sm .mode-btn {
+  padding: 4px 5px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.day-count-toggle {
+  flex: 0.85;
+}
+
 .saved-csv-row {
   display: flex;
   align-items: center;

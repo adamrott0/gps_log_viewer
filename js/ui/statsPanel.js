@@ -43,6 +43,19 @@ export function renderStatsPanel(movementStats, pointCount, poiStats, exploredAr
   }
 }
 
+let activeMetric = 'dist';
+let activeSort = 'highest';
+let activeCount = '10';
+
+function syncToggleGroup(groupId, value) {
+  const group = document.getElementById(groupId);
+  if (!group || typeof group.querySelectorAll !== 'function') return;
+  const btns = group.querySelectorAll('.mode-btn');
+  for (let i = 0; i < btns.length; i++) {
+    btns[i].classList.toggle('active', btns[i].dataset.value === value);
+  }
+}
+
 export function renderDaysList(dailySummary, onSelectDay) {
   const container = document.getElementById('daysListContainer');
   const entries = Object.values(dailySummary);
@@ -52,17 +65,15 @@ export function renderDaysList(dailySummary, onSelectDay) {
     return;
   }
 
-  const sortMode = document.getElementById('dayListSort').value;
-  if (sortMode === 'dist') {
-    entries.sort((a, b) => b.distance - a.distance);
-  } else if (sortMode === 'explored') {
+  if (activeSort === 'newest') {
+    entries.sort((a, b) => b.dayKey.localeCompare(a.dayKey));
+  } else if (activeMetric === 'explored') {
     entries.sort((a, b) => ((b.newAreaKm2 || 0) - (a.newAreaKm2 || 0)) || (b.distance - a.distance));
   } else {
-    entries.sort((a, b) => b.dayKey.localeCompare(a.dayKey));
+    entries.sort((a, b) => b.distance - a.distance);
   }
 
-  const countMode = document.getElementById('dayListCount').value;
-  const visible = countMode === '10' ? entries.slice(0, 10) : entries;
+  const visible = activeCount === '10' ? entries.slice(0, 10) : entries;
 
   container.innerHTML = '';
   for (let i = 0; i < visible.length; i++) {
@@ -87,7 +98,7 @@ export function renderDaysList(dailySummary, onSelectDay) {
     const secondaryEl = document.createElement('span');
     secondaryEl.className = 'day-avg';
 
-    if (sortMode === 'explored') {
+    if (activeMetric === 'explored') {
       primaryEl.textContent = `${(item.newAreaKm2 || 0).toFixed(2)} km² `;
       secondaryEl.textContent = `(${item.distance.toFixed(1)} km)`;
     } else {
@@ -105,31 +116,60 @@ export function renderDaysList(dailySummary, onSelectDay) {
 }
 
 export function syncDaysListControls(uiPrefs) {
-  const countSelect = document.getElementById('dayListCount');
-  const sortSelect = document.getElementById('dayListSort');
-
-  if (uiPrefs.dayListCount === '10' || uiPrefs.dayListCount === 'all') {
-    countSelect.value = uiPrefs.dayListCount;
+  if (uiPrefs.dayListMetric === 'dist' || uiPrefs.dayListMetric === 'explored') {
+    activeMetric = uiPrefs.dayListMetric;
   }
-  if (uiPrefs.dayListSort === 'dist' || uiPrefs.dayListSort === 'date' || uiPrefs.dayListSort === 'explored') {
-    sortSelect.value = uiPrefs.dayListSort;
+  if (uiPrefs.dayListSort === 'highest' || uiPrefs.dayListSort === 'newest') {
+    activeSort = uiPrefs.dayListSort;
+  }
+  if (uiPrefs.dayListCount === '10' || uiPrefs.dayListCount === 'all') {
+    activeCount = uiPrefs.dayListCount;
+  }
+
+  syncToggleGroup('dayMetricToggle', activeMetric);
+  syncToggleGroup('daySortToggle', activeSort);
+  syncToggleGroup('dayCountToggle', activeCount);
+}
+
+function bindToggleGroup(groupId, onSelect) {
+  const group = document.getElementById(groupId);
+  if (!group || typeof group.querySelectorAll !== 'function') return;
+  const btns = group.querySelectorAll('.mode-btn');
+  for (let i = 0; i < btns.length; i++) {
+    btns[i].addEventListener('click', e => {
+      const val = e.currentTarget.dataset.value;
+      if (!val) return;
+      onSelect(val);
+    });
   }
 }
 
 export function initDaysListControls(uiPrefs, onDaysControlChange) {
-  const countSelect = document.getElementById('dayListCount');
-  const sortSelect = document.getElementById('dayListSort');
-
   syncDaysListControls(uiPrefs);
 
-  countSelect.addEventListener('change', () => {
-    uiPrefs.dayListCount = countSelect.value;
+  bindToggleGroup('dayMetricToggle', val => {
+    if (val === activeMetric) return;
+    activeMetric = val;
+    uiPrefs.dayListMetric = val;
+    syncToggleGroup('dayMetricToggle', val);
     saveUiPrefs(uiPrefs);
     onDaysControlChange();
   });
 
-  sortSelect.addEventListener('change', () => {
-    uiPrefs.dayListSort = sortSelect.value;
+  bindToggleGroup('daySortToggle', val => {
+    if (val === activeSort) return;
+    activeSort = val;
+    uiPrefs.dayListSort = val;
+    syncToggleGroup('daySortToggle', val);
+    saveUiPrefs(uiPrefs);
+    onDaysControlChange();
+  });
+
+  bindToggleGroup('dayCountToggle', val => {
+    if (val === activeCount) return;
+    activeCount = val;
+    uiPrefs.dayListCount = val;
+    syncToggleGroup('dayCountToggle', val);
     saveUiPrefs(uiPrefs);
     onDaysControlChange();
   });

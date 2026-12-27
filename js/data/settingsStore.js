@@ -173,13 +173,33 @@ export function sanitizeUiPrefs(raw, base = DEFAULT_UI_PREFS) {
   const animDuration = Number(raw.animDuration);
   const animSnakeHours = Number(raw.animSnakeHours);
 
+  // migrate legacy dayListSort ('dist' | 'explored' | 'date') to metric + sort
+  let dayListMetric = raw.dayListMetric === 'dist' || raw.dayListMetric === 'explored'
+    ? raw.dayListMetric
+    : null;
+  let dayListSort = raw.dayListSort === 'highest' || raw.dayListSort === 'newest'
+    ? raw.dayListSort
+    : null;
+
+  if (!dayListSort) {
+    if (raw.dayListSort === 'date') {
+      dayListSort = 'newest';
+      if (!dayListMetric) dayListMetric = 'dist';
+    } else if (raw.dayListSort === 'explored') {
+      dayListSort = 'highest';
+      if (!dayListMetric) dayListMetric = 'explored';
+    } else if (raw.dayListSort === 'dist') {
+      dayListSort = 'highest';
+      if (!dayListMetric) dayListMetric = 'dist';
+    }
+  }
+
   return {
     dayListCount: raw.dayListCount === '10' || raw.dayListCount === 'all'
       ? raw.dayListCount
       : fallback.dayListCount,
-    dayListSort: raw.dayListSort === 'dist' || raw.dayListSort === 'date' || raw.dayListSort === 'explored'
-      ? raw.dayListSort
-      : fallback.dayListSort,
+    dayListMetric: dayListMetric || fallback.dayListMetric,
+    dayListSort: dayListSort || fallback.dayListSort,
     animDuration: Number.isFinite(animDuration) && animDuration >= 1
       ? animDuration
       : fallback.animDuration,
