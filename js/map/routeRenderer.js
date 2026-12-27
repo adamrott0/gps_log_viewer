@@ -12,27 +12,53 @@ export function clearRouteLayers(map) {
   routeLayers = [];
 }
 
-export function analyzePointsForRender(points, dropoutMode) {
-  const dailySegments = [];
-  const fogSegments = [];
-  const dropoutConnectors = [];
-
+export function buildFogDaySegments(points) {
+  const segments = [];
   let currentDay = '';
   let currentPts = [];
-  let currentTimes = [];
-  let currentFogPts = [];
   let prevPt = null;
 
   for (let i = 0; i < points.length; i++) {
     const pt = points[i];
     const latlng = [pt.lat, pt.lon];
 
-    // fog always splits on dropouts
-    if (pt.isDropout && currentFogPts.length > 0) {
-      fogSegments.push(currentFogPts);
-      currentFogPts = [];
+    if (pt.isDropout) {
+      if (currentPts.length > 0) {
+        segments.push({ dayKey: currentDay, pts: currentPts });
+      }
+      currentDay = pt.dayKey || '';
+      currentPts = [latlng];
+    } else if ((pt.dayKey || '') !== currentDay) {
+      if (currentPts.length > 0) {
+        segments.push({ dayKey: currentDay, pts: currentPts });
+      }
+      currentDay = pt.dayKey || '';
+      currentPts = prevPt ? [[prevPt.lat, prevPt.lon], latlng] : [latlng];
+    } else {
+      currentPts.push(latlng);
     }
-    currentFogPts.push(latlng);
+
+    prevPt = pt;
+  }
+
+  if (currentPts.length > 0) {
+    segments.push({ dayKey: currentDay, pts: currentPts });
+  }
+  return segments;
+}
+
+export function analyzePointsForRender(points, dropoutMode) {
+  const dailySegments = [];
+  const dropoutConnectors = [];
+
+  let currentDay = '';
+  let currentPts = [];
+  let currentTimes = [];
+  let prevPt = null;
+
+  for (let i = 0; i < points.length; i++) {
+    const pt = points[i];
+    const latlng = [pt.lat, pt.lon];
 
     // track/heatmap segment splitting
     const splitsOnDropout = pt.isDropout && (dropoutMode === 'split' || dropoutMode === 'dash');
@@ -73,10 +99,8 @@ export function analyzePointsForRender(points, dropoutMode) {
   if (currentPts.length > 0) {
     dailySegments.push({ dayKey: currentDay, points: currentPts, times: currentTimes });
   }
-  if (currentFogPts.length > 0) {
-    fogSegments.push(currentFogPts);
-  }
 
+  const fogSegments = buildFogDaySegments(points);
   return { dailySegments, fogSegments, dropoutConnectors };
 }
 

@@ -155,9 +155,24 @@
         </select>
       </div>
 
+      <div id="exploredStyleRow" class="hidden">
+        <div class="field-caption mt-4">Explored style:</div>
+        <select id="exploredStyle">
+          <option value="clear">Clear</option>
+          <option value="time">Discovery date (blue → red)</option>
+          <option value="highlightNew">Highlight new area</option>
+        </select>
+        <div id="exploredHighlightHint" class="field-caption mt-4 hidden">Select a day or date range to highlight new areas</div>
+      </div>
+
       <div class="row mt-6" id="baseColorRow">
         <label class="row-label" for="baseColor" id="baseColorLabel">Line color:</label>
         <input type="color" id="baseColor" value="#ff0000">
+      </div>
+
+      <div class="row mt-6 hidden" id="highlightColorRow">
+        <label class="row-label" for="highlightColor">Highlight color:</label>
+        <input type="color" id="highlightColor" value="#ff6b00">
       </div>
 
       <div class="row mt-6" id="weightRow">
@@ -170,6 +185,12 @@
         <label class="row-label" for="lineOpacity" id="lineOpacityLabel">Opacity (%):</label>
         <input type="range" id="lineOpacity" min="5" max="100" value="100">
         <span id="lineOpacityVal" class="range-val">100</span>
+      </div>
+
+      <div class="row mt-6 hidden" id="tintOpacityRow">
+        <label class="row-label" for="tintOpacity">Color opacity (%):</label>
+        <input type="range" id="tintOpacity" min="5" max="100" value="35">
+        <span id="tintOpacityVal" class="range-val">35</span>
       </div>
 
       <label class="checkbox-row mt-8" id="physicalToggleRow">

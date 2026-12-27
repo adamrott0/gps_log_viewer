@@ -122,6 +122,7 @@ export function sanitizeDisplay(raw, base = createDefaultDisplay()) {
   const renderMode = validModes.includes(raw.renderMode) ? raw.renderMode : fallback.renderMode;
   const dropoutMode = validDropouts.includes(raw.dropoutMode) ? raw.dropoutMode : fallback.dropoutMode;
 
+  const validExploredStyles = ['clear', 'time', 'highlightNew'];
   const modes = {};
   const rawModes = raw.modes && typeof raw.modes === 'object' ? raw.modes : {};
   for (let i = 0; i < validModes.length; i++) {
@@ -131,7 +132,7 @@ export function sanitizeDisplay(raw, base = createDefaultDisplay()) {
     const weight = Number(m.lineWeight);
     const opacity = Number(m.lineOpacity);
     const meters = Number(m.physicalWidthMeters);
-    modes[key] = {
+    const modeObj = {
       colorMode: validColors.includes(m.colorMode) ? m.colorMode : bm.colorMode,
       baseColor: typeof m.baseColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(m.baseColor)
         ? m.baseColor
@@ -147,6 +148,19 @@ export function sanitizeDisplay(raw, base = createDefaultDisplay()) {
         ? meters
         : bm.physicalWidthMeters
     };
+    if (key === 'fog') {
+      const tint = Number(m.tintOpacity);
+      modeObj.exploredStyle = validExploredStyles.includes(m.exploredStyle)
+        ? m.exploredStyle
+        : bm.exploredStyle;
+      modeObj.tintOpacity = Number.isFinite(tint) && tint >= 5 && tint <= 100
+        ? Math.round(tint)
+        : bm.tintOpacity;
+      modeObj.highlightColor = typeof m.highlightColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(m.highlightColor)
+        ? m.highlightColor
+        : bm.highlightColor;
+    }
+    modes[key] = modeObj;
   }
 
   return { baseMap, renderMode, dropoutMode, modes };
